@@ -153,6 +153,7 @@
                 <th>Objeto</th>
                 <th>Participação</th>
                 <th>Data da licitação</th>
+                <th>Plataforma</th>
                 <th style="text-align:left;">Valor do contrato</th>
                 <th>Ações</th>
               </tr>
@@ -174,6 +175,11 @@
                 </td>
                 <td style="white-space:nowrap;">
                   {{ l.data_licitacao.strftime('%d/%m/%Y') if l.data_licitacao else '—' }}{{ ' ' ~ l.horario_licitacao if l.data_licitacao and l.horario_licitacao else '' }}
+                </td>
+                <td>
+                  {# Quando a plataforma é "Outros", mostra o nome digitado no cadastro #}
+                  {% set plataforma_nome = l.plataforma_outra if l.plataforma == 'outros' else l.plataforma %}
+                  {{ plataforma_nome or '—' }}
                 </td>
                 <td style="text-align:left; white-space:nowrap;">
                   {% if l.valor_total_contrato is not none %}
