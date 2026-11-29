@@ -1,0 +1,470 @@
+{% extends "base_painel.html" %}
+
+{% block titulo %}Panorama Jurídico - Licitatório{% endblock %}
+{% block cabecalho %}
+
+{% endblock %}
+{% block container_attrs %} style="max-width: 1280px;"{% endblock %}
+
+{% block corpo %}
+<div class="pagina-sem-menu">
+  <a href="{{ url_for('inicio') }}" class="botao-inicio-simples">Início</a>
+
+  <div class="container" style="max-width: 1280px;">
+    {{ self.conteudo() }}
+  </div>
+</div>
+{% endblock %}
+
+{% block conteudo %}
+{% macro dinheiro_alinhado(valor, largura=155) %}
+  {% set texto_moeda = valor|moeda %}
+  <div style="display:flex; justify-content:space-between; width:{{ largura }}px; margin-left:auto;">
+    <span>{{ texto_moeda.split(' ')[0] }}</span>
+    <span>{{ texto_moeda.split(' ', 1)[1] }}</span>
+  </div>
+{% endmacro %}
+{% macro percentual(valor) %}{{ ('%.1f'|format(valor))|replace('.', ',') }}%{% endmacro %}
+
+        <!-- CABEÇALHO EXECUTIVO -->
+        <div class="dash-header-layout">
+          <div class="dash-header-logo">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TavisJur - Gestão Jurídica Inteligente">
+          </div>
+          <div class="dash-header-ilustracao">
+            <img src="{{ url_for('static', filename='images/panorama.png') }}" alt="Ilustração de análise jurídica">
+          </div>
+          <div class="dash-header-conteudo">
+        <div class="dash-header">
+          <div>
+            <h1>Panorama Jurídico</h1>
+            <div class="dash-subtitulo">
+              Licitações, itens disputados, contratos e concorrentes
+            </div>
+          </div>
+
+          <form method="GET" action="{{ url_for('panorama_juridico') }}" class="dash-filtro-tipo">
+            <label for="tipo">Selecione o tipo de processo:</label>
+            <select id="tipo" name="tipo" onchange="this.form.submit()">
+              <option value="civel" {% if tipo_selecionado == 'civel' %}selected{% endif %}>Cível</option>
+              <option value="civel_recuperacao" {% if tipo_selecionado == 'civel_recuperacao' %}selected{% endif %}>Cível - Recuperação de Crédito</option>
+              <option value="civel_trabalhista" {% if tipo_selecionado == 'civel_trabalhista' %}selected{% endif %}>Cível + Trabalhista</option>
+              <option value="licitatorio" {% if tipo_selecionado == 'licitatorio' %}selected{% endif %}>Processo Licitatório</option>
+              <option value="trabalhista" {% if tipo_selecionado == 'trabalhista' %}selected{% endif %}>Trabalhista</option>
+              <option value="tributario" disabled title="Em breve.">Processo Tributário</option>
+            </select>
+          <div class="dash-filtro-periodo">
+            <label for="data_inicio">Período (data da licitação):</label>
+            <input type="date" id="data_inicio" name="data_inicio" value="{{ data_inicio }}">
+            <span>até</span>
+            <input type="date" id="data_fim" name="data_fim" value="{{ data_fim }}">
+            <button type="submit" class="btn-filtrar">Filtrar</button>
+            {% if data_inicio or data_fim %}<a class="link-limpar" href="{{ url_for('panorama_juridico', tipo=tipo_selecionado) }}">Limpar</a>{% endif %}
+          </div>
+          </form>
+        </div>
+          </div>
+        </div>
+
+        {% if dados.total == 0 %}
+        <div class="dash-painel">
+          <div class="dash-vazio">Nenhum processo licitatório encontrado{% if data_inicio or data_fim %} no período selecionado{% endif %}.</div>
+        </div>
+        {% else %}
+
+        <!-- ATENÇÃO DA DIRETORIA -->
+        {% if dados.atencao_diretoria %}
+        <div class="dash-alerta">
+          <div class="dash-alerta-titulo">⚠ Atenção</div>
+          <div class="dash-alerta-subtitulo">Contratos que vencem em até 90 dias (considerando os aditivos).</div>
+          {% for a in dados.atencao_diretoria %}
+          <div class="dash-alerta-linha">
+            <span class="num">{{ a.edital }}</span>
+            <span class="motivo">{{ a.orgao }} · vigência até {{ a.vigencia }} ({{ a.dias }} dia{{ '' if a.dias == 1 else 's' }})</span>
+            {% if a.valor %}
+            {% set texto_moeda = a.valor|moeda %}
+            <span class="val">
+              <span>{{ texto_moeda.split(' ')[0] }}</span>
+              <span>{{ texto_moeda.split(' ', 1)[1] }}</span>
+            </span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- KPIs PRINCIPAIS -->
+        <div class="dash-grid-kpi dash-grid-kpi-5">
+          <div class="dash-kpi">
+            <div class="dash-kpi-label">Total de licitações</div>
+            <div class="dash-kpi-valor">{{ dados.total }}</div>
+            <div class="dash-kpi-nota">{{ dados.participou }} participadas · {{ dados.nao_participou }} não participadas</div>
+          </div>
+          <div class="dash-kpi">
+            <div class="dash-kpi-label">Vencidas</div>
+            <div class="dash-kpi-valor">{{ dados.situacao.vencida + dados.situacao.parcial }}</div>
+            <div class="dash-kpi-nota">{{ dados.situacao.parcial }} com vitória parcial</div>
+          </div>
+          <div class="dash-kpi">
+            <div class="dash-kpi-label">Perdidas</div>
+            <div class="dash-kpi-valor">{{ dados.situacao.perdida }}</div>
+            <div class="dash-kpi-nota">Nenhum item ganho</div>
+          </div>
+          <div class="dash-kpi">
+            <div class="dash-kpi-label">Sem resultado</div>
+            <div class="dash-kpi-valor">{{ dados.situacao.sem_resultado }}</div>
+            <div class="dash-kpi-nota">Participadas, sem vencedor informado</div>
+          </div>
+          <div class="dash-kpi">
+            <div class="dash-kpi-label">Taxa de êxito</div>
+            <div class="dash-kpi-valor">{{ percentual(dados.taxa_exito) if dados.taxa_exito is not none else '—' }}</div>
+            <div class="dash-kpi-nota">Vencidas + parciais / com resultado</div>
+          </div>
+        </div>
+
+        <div class="dash-grid-kpi dash-grid-kpi-3">
+          <div class="dash-kpi destaque-ouro">
+            <div class="dash-kpi-label">Valor contratado</div>
+            <div class="dash-kpi-valor">{{ dados.financeiro.valor_contratado|moeda }}</div>
+            <div class="dash-kpi-nota">Soma do valor total dos contratos · {{ dados.financeiro.contratos_com_valor }} contrato{{ '' if dados.financeiro.contratos_com_valor == 1 else 's' }}</div>
+          </div>
+          <div class="dash-kpi destaque-verde">
+            <div class="dash-kpi-label">Contratos vigentes</div>
+            <div class="dash-kpi-valor">{{ dados.contratos.vigentes }}</div>
+            <div class="dash-kpi-nota">{{ dados.contratos.a_vencer_90 }} vencem em até 90 dias · {{ dados.contratos.encerrados }} encerrados</div>
+          </div>
+          <div class="dash-kpi destaque-vermelho">
+            <div class="dash-kpi-label">Itens ganhos</div>
+            <div class="dash-kpi-valor">{{ dados.itens.ganhos }} / {{ dados.itens.disputados }}</div>
+            <div class="dash-kpi-nota">
+              {% if dados.itens.taxa is not none %}{{ percentual(dados.itens.taxa) }} dos itens com vencedor informado{% else %}Nenhum item com vencedor informado{% endif %}
+              {% if dados.itens.valor_ganho %}<br>Valor total vencedor dos itens ganhos: {{ dados.itens.valor_ganho|moeda }}{% endif %}
+              {% if dados.itens.diferenca_media is not none %}<br>Nos perdidos, nosso último lance ficou em média {{ percentual(dados.itens.diferenca_media) }} acima do vencedor{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- SITUAÇÃO + JURÍDICO -->
+        <div class="dash-row duas-colunas">
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Situação das licitações</div>
+            <div class="dash-chart-wrap grande"><canvas id="graficoSituacao"></canvas></div>
+          </div>
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Impugnação, recursos e contrarrazão</div>
+            <div class="dash-chart-wrap"><canvas id="graficoJuridico"></canvas></div>
+            <div class="dash-vazio" style="text-align:left; padding-top:10px;">
+              Pedidos de esclarecimento: {{ dados.juridico.esclarecimento }}. O gráfico conta as licitações em que cada medida foi apresentada e o resultado informado.
+            </div>
+          </div>
+
+        </div>
+
+        <!-- TIPO + EVOLUÇÃO -->
+        <div class="dash-row duas-colunas">
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Licitações por tipo de processo</div>
+            <div class="dash-chart-wrap"><canvas id="graficoTipo"></canvas></div>
+          </div>
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Licitações por mês - últimos 12 meses</div>
+            <div class="dash-chart-wrap"><canvas id="graficoEvolucao"></canvas></div>
+          </div>
+
+        </div>
+
+        <!-- PRODUTOS + OBJETO -->
+        <div class="dash-row duas-colunas">
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Valor por produto (resumo do resultado)</div>
+            {% if dados.produtos %}
+            <div class="dash-chart-wrap"><canvas id="graficoProdutos"></canvas></div>
+            {% else %}
+            <div class="dash-vazio">Nenhum resumo de resultado cadastrado ainda.</div>
+            {% endif %}
+          </div>
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Licitações por objeto</div>
+            <div class="dash-chart-wrap"><canvas id="graficoObjeto"></canvas></div>
+          </div>
+
+        </div>
+
+        <!-- ÓRGÃOS + CONCORRENTES -->
+        <div class="dash-row duas-colunas">
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Principais órgãos licitantes</div>
+            <table class="dash-tabela">
+              <colgroup>
+                <col style="width:42%;">
+                <col style="width:14%;">
+                <col style="width:14%;">
+                <col style="width:30%;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Órgão</th>
+                  <th style="text-align:center;">Licitações</th>
+                  <th style="text-align:center;">Vencidas</th>
+                  <th><div style="width:130px; margin-left:auto; text-align:center;">Valor contratado</div></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for o in dados.orgaos %}
+                <tr>
+                  <td>{{ o.nome }}</td>
+                  <td style="text-align:right;">{{ o.qtd }}</td>
+                  <td style="text-align:right;">{{ o.ganhas }}</td>
+                  <td style="text-align:right; white-space:nowrap;">{{ dinheiro_alinhado(o.valor, 130) }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Concorrentes que mais vencem itens</div>
+            {% if dados.concorrentes %}
+            <table class="dash-tabela">
+              <colgroup>
+                <col style="width:46%;">
+                <col style="width:16%;">
+                <col style="width:38%;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Empresa</th>
+                  <th style="text-align:center;">Itens</th>
+                  <th><div style="width:140px; margin-left:auto; text-align:center;">Valor total vencedor</div></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in dados.concorrentes %}
+                <tr>
+                  <td>{{ c.nome }}</td>
+                  <td style="text-align:right;">{{ c.qtd }}</td>
+                  <td style="text-align:right; white-space:nowrap;">{{ dinheiro_alinhado(c.valor, 140) }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            <div class="dash-vazio" style="text-align:left; padding-top:10px;">Valor total vencedor = valor unitário vencedor x quantidade, nos itens que não ganhamos.</div>
+            {% else %}
+            <div class="dash-vazio">Nenhum item perdido com vencedor informado.</div>
+            {% endif %}
+          </div>
+
+        </div>
+
+        <!-- UF + PLATAFORMA -->
+        <div class="dash-row duas-colunas">
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Licitações por estado (UF)</div>
+            <div class="dash-chart-wrap"><canvas id="graficoUF"></canvas></div>
+          </div>
+
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Plataformas mais usadas</div>
+            <div class="dash-chart-wrap"><canvas id="graficoPlataforma"></canvas></div>
+          </div>
+
+        </div>
+
+        <!-- PRÓXIMAS LICITAÇÕES -->
+        <div class="dash-row">
+          <div class="dash-painel">
+            <div class="dash-secao-titulo">Próximas licitações em que vamos participar</div>
+            {% if dados.proximas %}
+            <table class="dash-tabela">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Horário</th>
+                  <th>Edital</th>
+                  <th>Órgão</th>
+                  <th>Plataforma</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in dados.proximas %}
+                <tr>
+                  <td>{{ p.data }}</td>
+                  <td>{{ p.horario or '—' }}</td>
+                  <td>{{ p.edital }}</td>
+                  <td>{{ p.orgao }}</td>
+                  <td>{{ p.plataforma or '—' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <div class="dash-vazio">Nenhuma licitação futura com participação confirmada{% if data_inicio or data_fim %} neste período{% endif %}.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% endif %}
+{% endblock %}
+
+{% block scripts_extra %}
+{% if dados.total > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    const dadosDashboard = {{ dados|tojson }};
+
+    const paletaNavy = "#16233d";
+    const paletaGold = "#b7924b";
+    const paletaVerde = "#1f8a5f";
+    const paletaVermelho = "#b3402f";
+    const paletaAmarelo = "#c08a1e";
+    const paletaCinza = "#8b95a1";
+
+    if (typeof Chart === "undefined") {
+      console.error("Chart.js não carregou - verifique a conexão com o CDN.");
+    } else {
+
+    Chart.defaults.font.family = "Inter, sans-serif";
+    Chart.defaults.color = "#5b6472";
+
+    const reais = v => 'R$ ' + v.toLocaleString('pt-BR');
+
+    // Barras simples a partir de uma lista [{nome, qtd}]
+    function graficoBarras(idCanvas, lista, cor, horizontal) {
+      new Chart(document.getElementById(idCanvas), {
+        type: 'bar',
+        data: {
+          labels: lista.map(i => i.nome),
+          datasets: [{ data: lista.map(i => i.qtd), backgroundColor: cor, borderRadius: 6 }]
+        },
+        options: {
+          indexAxis: horizontal ? 'y' : 'x',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: horizontal
+            ? { x: { ticks: { precision: 0 } } }
+            : { y: { ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    // Situação das licitações - donut
+    try {
+      const s = dadosDashboard.situacao;
+      new Chart(document.getElementById('graficoSituacao'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Vencida', 'Vitória parcial', 'Perdida', 'Sem resultado', 'Não participou'],
+          datasets: [{
+            data: [s.vencida, s.parcial, s.perdida, s.sem_resultado, s.nao_participou],
+            backgroundColor: ['#0f9960', '#5bbf8a', paletaVermelho, paletaAmarelo, paletaCinza],
+            borderWidth: 2,
+            borderColor: '#ffffff',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    } catch (e) { console.error("Erro no gráfico de situação:", e); }
+
+    // Impugnação / recursos / contrarrazão - barras empilhadas
+    try {
+      const j = dadosDashboard.juridico;
+      const blocos = [j.impugnacao, j.recursos, j.contrarrazao];
+      const serie = (rotulo, chave, cor) => ({
+        label: rotulo, data: blocos.map(b => b[chave]), backgroundColor: cor, borderRadius: 4
+      });
+      new Chart(document.getElementById('graficoJuridico'), {
+        type: 'bar',
+        data: {
+          labels: ['Impugnação', 'Recursos', 'Contrarrazão'],
+          datasets: [
+            serie('Deferido', 'deferido', '#0f9960'),
+            serie('Parcialmente deferido', 'parcialmente_deferido', '#5bbf8a'),
+            serie('Indeferido', 'indeferido', paletaVermelho),
+            serie('Sem resultado', 'sem_resultado', paletaCinza),
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } }
+        }
+      });
+    } catch (e) { console.error("Erro no gráfico jurídico:", e); }
+
+    try { graficoBarras('graficoTipo', dadosDashboard.por_tipo, paletaNavy, true); }
+    catch (e) { console.error("Erro no gráfico de tipo:", e); }
+
+    // Evolução mensal - linhas
+    try {
+      const ev = dadosDashboard.evolucao_mensal;
+      const linha = (rotulo, chave, cor, preencher) => ({
+        label: rotulo, data: ev.map(m => m[chave]), borderColor: cor, backgroundColor: 'rgba(22,35,61,0.08)',
+        fill: preencher, tension: 0.3, pointBackgroundColor: cor
+      });
+      new Chart(document.getElementById('graficoEvolucao'), {
+        type: 'line',
+        data: {
+          labels: ev.map(m => m.label),
+          datasets: [
+            linha('Licitações', 'qtd', paletaNavy, true),
+            linha('Participadas', 'participadas', paletaGold, false),
+            linha('Vencidas', 'ganhas', paletaVerde, false),
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { ticks: { precision: 0 } } }
+        }
+      });
+    } catch (e) { console.error("Erro no gráfico de evolução:", e); }
+
+    // Valor por produto
+    try {
+      const canvasProdutos = document.getElementById('graficoProdutos');
+      if (canvasProdutos) {
+        new Chart(canvasProdutos, {
+          type: 'bar',
+          data: {
+            labels: dadosDashboard.produtos.map(p => p.nome),
+            datasets: [{ data: dadosDashboard.produtos.map(p => p.valor), backgroundColor: paletaGold, borderRadius: 6 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { ticks: { callback: reais } } }
+          }
+        });
+      }
+    } catch (e) { console.error("Erro no gráfico de produtos:", e); }
+
+    try { graficoBarras('graficoObjeto', dadosDashboard.por_objeto, paletaGold, true); }
+    catch (e) { console.error("Erro no gráfico de objeto:", e); }
+
+    try { graficoBarras('graficoUF', dadosDashboard.por_uf, paletaNavy, false); }
+    catch (e) { console.error("Erro no gráfico de UF:", e); }
+
+    try { graficoBarras('graficoPlataforma', dadosDashboard.por_plataforma, paletaGold, true); }
+    catch (e) { console.error("Erro no gráfico de plataforma:", e); }
+
+    } // fim do if (typeof Chart !== "undefined")
+  </script>
+{% endif %}
+{% endblock %}

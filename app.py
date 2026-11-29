@@ -3552,6 +3552,7 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None):
 
     # ---- Itens (planilha do processo) ---------------------------------------
     itens_disputados = itens_ganhos = 0
+    valor_ganho = 0.0  # valor total vencedor (quantidade x valor unitário) dos itens que ganhamos
     diferencas = []  # % que o nosso último lance ficou acima do vencedor, nos itens perdidos
     concorrentes = {}  # empresa -> [itens vencidos, valor]
     for lic in licitacoes:
@@ -3563,6 +3564,7 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None):
             itens_disputados += 1
             if item.empresa_vencedora == EMPRESA_PROPRIA_LICITACAO:
                 itens_ganhos += 1
+                valor_ganho += num(item.valor_vencedor) * (item.quantidade or 1)
                 continue
             nome = EMPRESAS_VENCEDORAS.get(item.empresa_vencedora, item.empresa_vencedora)
             acumulado = concorrentes.setdefault(nome, [0, 0.0])
@@ -3576,6 +3578,7 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None):
         "disputados": itens_disputados,
         "ganhos": itens_ganhos,
         "perdidos": itens_disputados - itens_ganhos,
+        "valor_ganho": round(valor_ganho, 2),
         "taxa": round(itens_ganhos / itens_disputados * 100, 1) if itens_disputados else None,
         "diferenca_media": round(sum(diferencas) / len(diferencas), 1) if diferencas else None,
         "com_lance": len(diferencas),
