@@ -7,11 +7,12 @@ import csv
 import io
 import os
 import re
+import time
 import unicodedata
 from datetime import datetime, date, timedelta
 from decimal import Decimal
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, flash, abort, jsonify, send_file
+from flask import Flask, render_template, request, redirect, url_for, flash, abort, jsonify, send_file, session
 from flask_login import (
     LoginManager, login_user, logout_user, login_required, current_user,
 )
@@ -160,6 +161,52 @@ login_manager.login_message = "Faça login para acessar o sistema."
 @login_manager.user_loader
 def carregar_operador(operador_id):
     return db.session.get(Operador, int(operador_id))
+
+
+# --- Logout automático por inatividade -----------------------------------
+# Sem nenhuma ação do usuário por este tempo, a sessão é encerrada. A
+# conferência é feita aqui no servidor (vale mesmo se alguém mexer no
+# JavaScript) e também no navegador (base.html), que leva a pessoa para a
+# tela de login assim que o tempo acaba e, enquanto ela estiver mexendo na
+# página, avisa o servidor de tempos em tempos para a sessão não expirar no
+# meio do preenchimento de um formulário.
+TEMPO_INATIVIDADE = 60 * 60  # segundos (1 hora)
+
+
+@app.before_request
+def encerrar_sessao_inativa():
+    if request.endpoint in (None, "static", "logout_beacon", "sessao_expirada"):
+        return None
+    if not current_user.is_authenticated:
+        return None
+
+    agora = time.time()
+    ultima = session.get("ultima_atividade")
+    if ultima is not None and agora - ultima > TEMPO_INATIVIDADE:
+        logout_user()
+        session.clear()
+        if request.endpoint == "manter_sessao":
+            return ("", 401)
+        return redirect(url_for("login", expirou=1))
+
+    session["ultima_atividade"] = agora
+    return None
+
+
+@app.route("/manter-sessao", methods=["POST"])
+@login_required
+def manter_sessao():
+    """O navegador chama isto (a cada poucos minutos, só enquanto a pessoa está
+    mexendo na página) para renovar o prazo de inatividade."""
+    return ("", 204)
+
+
+@app.route("/sessao-expirada")
+def sessao_expirada():
+    """Destino do navegador quando o tempo de inatividade acaba com a página aberta."""
+    logout_user()
+    session.clear()
+    return redirect(url_for("login", expirou=1))
 
 
 @app.route("/logout-beacon", methods=["POST"])
@@ -418,7 +465,7 @@ def login():
         return redirect(url_for("index"))
 
     if request.method == "GET":
-        return render_template("login.html")
+        return render_template("login.html", sessao_expirada=request.args.get("expirou") == "1")
 
     login_informado = request.form.get("login", "").strip()
     senha = request.form.get("senha", "")

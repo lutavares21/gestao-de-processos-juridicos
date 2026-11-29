@@ -16,6 +16,39 @@
 {% block corpo %}{% endblock %}
 
 {% block scripts_extra %}{% endblock %}
+{% if current_user.is_authenticated %}
+  <script>
+    // Logout automático: 1 hora sem mexer na página leva à tela de login.
+    // Enquanto a pessoa mexe (mouse, teclado, rolagem, toque), avisamos o
+    // servidor no máximo a cada 5 minutos para a sessão não expirar.
+    (function () {
+      var LIMITE = 60 * 60 * 1000;
+      var INTERVALO_AVISO = 5 * 60 * 1000;
+      var ultimaAtividade = Date.now();
+      var ultimoAviso = Date.now();
+
+      function registrarAtividade() {
+        var agora = Date.now();
+        ultimaAtividade = agora;
+        if (agora - ultimoAviso > INTERVALO_AVISO) {
+          ultimoAviso = agora;
+          fetch("{{ url_for('manter_sessao') }}", { method: "POST", credentials: "same-origin", keepalive: true })
+            .catch(function () {});
+        }
+      }
+
+      ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"].forEach(function (evento) {
+        window.addEventListener(evento, registrarAtividade, { passive: true });
+      });
+
+      setInterval(function () {
+        if (Date.now() - ultimaAtividade >= LIMITE) {
+          window.location.href = "{{ url_for('sessao_expirada') }}";
+        }
+      }, 30000);
+    })();
+  </script>
+{% endif %}
   <script src="{{ url_for('static', filename='js/sessao.js') }}"></script>
 </body>
 </html>
