@@ -641,7 +641,7 @@ class LicitacaoResumo(db.Model):
     ordem = db.Column(db.Integer, nullable=False, default=1)
 
     quantidade = db.Column(db.Integer)
-    produto = db.Column(db.String(30))  # chave de PRODUTOS_RESUMO (app.py)
+    produto = db.Column(db.String(100))  # chave de PRODUTOS_RESUMO (app.py) ou o texto digitado na planilha do processo
     ticket_medio = db.Column(db.Numeric(14, 2))
     valor_total = db.Column(db.Numeric(14, 2))  # quantidade x ticket médio
     empresa_vencedora = db.Column(db.String(60))

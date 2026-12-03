@@ -1682,10 +1682,6 @@ CAMPOS_ITEM = (
     "item_empresa_vencedora", "item_marca_vencedora", "item_modelo_vencedor",
     "item_participacao",
 )
-CAMPOS_RESUMO = (
-    "resumo_quantidade", "resumo_produto", "resumo_ticket_medio",
-    "resumo_empresa_vencedora",
-)
 
 
 def linhas_do_formulario(form, campos):
@@ -1708,6 +1704,58 @@ def somente_digitos(valor):
 
 def formatar_cnpj(digitos):
     return f"{digitos[:2]}.{digitos[2:5]}.{digitos[5:8]}/{digitos[8:12]}-{digitos[12:]}"
+
+
+def _normalizar_produto(texto):
+    """Chave de agrupamento do produto: sem acento, sem espaços sobrando e
+    sem diferenciar maiúsculas de minúsculas (\"AASI\" = \"aasi \")."""
+    texto = unicodedata.normalize("NFD", " ".join((texto or "").split()))
+    return "".join(c for c in texto if not unicodedata.combining(c)).lower()
+
+
+def montar_resumos_a_partir_dos_itens(itens):
+    """Gera as linhas da Planilha Resumo Resultado a partir das linhas da
+    Planilha Processo Licitatório.
+
+    Os itens são agrupados por (produto digitado, empresa vencedora). Em
+    cada grupo:
+      quantidade   = soma das quantidades
+      valor total  = soma de (quantidade x valor unitário vencedor)
+      ticket médio = valor total / quantidade
+    Só entram itens com quantidade e valor unitário vencedor preenchidos.
+    """
+    # Produtos conhecidos (AASI, FM...) são gravados pela chave de
+    # PRODUTOS_RESUMO, como o resto do sistema espera; os demais, pelo texto.
+    conhecidos = {}
+    for chave_produto, nome_produto in PRODUTOS_RESUMO.items():
+        conhecidos[_normalizar_produto(chave_produto)] = chave_produto
+        conhecidos[_normalizar_produto(nome_produto)] = chave_produto
+
+    grupos = {}
+    for item in itens:
+        if not item.quantidade or item.valor_vencedor is None:
+            continue
+        texto = " ".join((item.produto or "").split())
+        norm = _normalizar_produto(texto)
+        chave = (norm, item.empresa_vencedora or "")
+        grupo = grupos.setdefault(
+            chave, {"produto": texto, "quantidade": 0, "total": Decimal("0")})
+        grupo["quantidade"] += item.quantidade
+        grupo["total"] += (Decimal(str(item.valor_vencedor)) * item.quantidade).quantize(Decimal("0.01"))
+
+    resumos = []
+    for ordem, ((norm, empresa), g) in enumerate(grupos.items(), start=1):
+        ticket = (g["total"] / g["quantidade"]).quantize(Decimal("0.01"))
+        produto = conhecidos.get(norm) or g["produto"][:100]
+        resumos.append(LicitacaoResumo(
+            ordem=ordem,
+            quantidade=g["quantidade"],
+            produto=produto or None,
+            valor_total=g["total"],
+            ticket_medio=ticket,
+            empresa_vencedora=empresa or None,
+        ))
+    return resumos
 
 
 def validar_formulario_licitatorio(form):
@@ -1953,26 +2001,10 @@ def validar_formulario_licitatorio(form):
         ))
 
     # --- Planilha Resumo Resultado Processo Licitatório ---
-    linhas_resumos = linhas_do_formulario(form, CAMPOS_RESUMO)
-    resumos = []
-    for i, linha in enumerate(linhas_resumos, start=1):
-        rotulo = f"linha {i} da Planilha Resumo Resultado"
-        produto = linha["resumo_produto"]
-        if produto and produto not in PRODUTOS_RESUMO:
-            erros.append(f"Selecione um produto válido na {rotulo}.")
-            produto = ""
-        empresa = linha["resumo_empresa_vencedora"]
-        if empresa and empresa not in EMPRESAS_VENCEDORAS:
-            erros.append(f"Selecione uma empresa vencedora válida na {rotulo}.")
-            empresa = ""
-        qtd = inteiro_valido(linha["resumo_quantidade"], f"Quantidade da {rotulo}")
-        ticket = decimal_valido(linha["resumo_ticket_medio"], f"Ticket médio da {rotulo}")
-        # O valor total é sempre recalculado aqui (quantidade x ticket médio).
-        total = round(qtd * ticket, 2) if qtd is not None and ticket is not None else None
-        resumos.append(LicitacaoResumo(
-            ordem=i, quantidade=qtd, produto=produto or None,
-            ticket_medio=ticket, valor_total=total, empresa_vencedora=empresa or None,
-        ))
+    # Não é digitada: é sempre gerada a partir da Planilha Processo
+    # Licitatório (o navegador mostra a prévia; aqui é o cálculo que vale).
+    resumos = montar_resumos_a_partir_dos_itens(itens)
+    linhas_resumos = []
 
     dados = dict(
         tipo_processo=campo("tipo_processo"),

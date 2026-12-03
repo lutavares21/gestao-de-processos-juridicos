@@ -85,30 +85,6 @@
           <td><button type="button" class="btn btn-remover" data-remover title="Remover esta linha">&#10005;</button></td>
         </tr>
 {% endmacro %}
-{% macro linha_resumo(linha, empresas, produtos) %}
-        <tr>
-          <td><input type="text" name="resumo_quantidade" inputmode="numeric" maxlength="6" pattern="[0-9]{1,6}" title="Número inteiro" value="{{ linha.get('resumo_quantidade', '') }}"></td>
-          <td>
-            <select name="resumo_produto">
-              <option value="">Selecione</option>
-              {% for codigo, nome in produtos.items() %}
-              <option value="{{ codigo }}" {{ 'selected' if linha.get('resumo_produto') == codigo }}>{{ nome }}</option>
-              {% endfor %}
-            </select>
-          </td>
-          <td><input type="text" class="resumo-total" readonly tabindex="-1" placeholder="—"></td>
-          <td><input type="text" class="moeda" inputmode="decimal" name="resumo_ticket_medio" maxlength="18" placeholder="0,00" value="{{ linha.get('resumo_ticket_medio', '') }}"></td>
-          <td>
-            <select name="resumo_empresa_vencedora">
-              <option value="">Selecione</option>
-              {% for codigo, nome in empresas.items() %}
-              <option value="{{ codigo }}" {{ 'selected' if linha.get('resumo_empresa_vencedora') == codigo }}>{{ nome }}</option>
-              {% endfor %}
-            </select>
-          </td>
-          <td><button type="button" class="btn btn-remover" data-remover title="Remover esta linha">&#10005;</button></td>
-        </tr>
-{% endmacro %}
 
   {% if sucesso %}
   <div class="flash" style="background:#e8f5ec; border:1px solid #b7dcc2; color:#1e5e35;">
@@ -613,10 +589,10 @@
       <template id="tpl-item">{{ linha_item({}, empresas_vencedoras, participacao_item) }}</template>
     </div>
 
-    <!-- PLANILHA RESUMO RESULTADO -->
+    <!-- PLANILHA RESUMO RESULTADO (preenchida sozinha a partir da planilha acima) -->
     <div class="secao">
       <h2>Planilha Resumo Resultado Processo Licitatório</h2>
-      <p class="dica-secao">O valor total é calculado sozinho (quantidade × ticket médio).</p>
+      <p class="dica-secao">Esta planilha é preenchida automaticamente a partir da Planilha Processo Licitatório (itens agrupados pelo mesmo produto e empresa vencedora, sem diferenciar maiúsculas e minúsculas). Quantidade = soma das quantidades; Valor total = soma de quantidade × valor unitário vencedor; Ticket médio = valor total ÷ quantidade. Não é preciso digitar nada aqui.</p>
       <div class="tabela-wrap" style="margin-bottom:12px;">
         <table class="tabela-processos tabela-planilha" style="min-width:900px;">
           <thead>
@@ -626,16 +602,19 @@
               <th class="col-m">Valor total</th>
               <th class="col-m">Ticket médio</th>
               <th class="col-gg">Empresa vencedora</th>
-              <th class="col-acao"></th>
             </tr>
           </thead>
-          <tbody id="corpo-resumos">
-            {% for linha in resumos %}{{ linha_resumo(linha, empresas_vencedoras, produtos_resumo) }}{% endfor %}
-          </tbody>
+          <tbody id="corpo-resumos"></tbody>
+          <tfoot>
+            <tr class="linha-soma">
+              <td id="resumo-soma-quantidade" style="text-align:right;">0</td>
+              <td>TOTAL</td>
+              <td id="resumo-soma-valor-total" style="text-align:right;">0,00</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
-      <button type="button" class="btn btn-adicionar" id="btn-add-resumo">+ Adicionar linha</button>
-      <template id="tpl-resumo">{{ linha_resumo({}, empresas_vencedoras, produtos_resumo) }}</template>
     </div>
 
     <button type="submit" class="btn btn-salvar">{{ 'Salvar alterações' if modo_edicao else 'Cadastrar processo licitatório' }}</button>
@@ -866,23 +845,77 @@
     corpoItens.addEventListener('input', atualizarItens);
     atualizarItens();
 
-    // Planilha resumo: valor total = quantidade x ticket médio.
-    function calcularTotais() {
-      document.querySelectorAll('#corpo-resumos tr').forEach(function (linha) {
-        const qtd = parseInt(linha.querySelector('[name="resumo_quantidade"]').value, 10);
-        const ticket = parseBR(linha.querySelector('[name="resumo_ticket_medio"]').value);
-        const campoTotal = linha.querySelector('.resumo-total');
-        if (isNaN(qtd) || isNaN(ticket)) {
-          campoTotal.value = '';
-        } else {
-          campoTotal.value = (qtd * ticket).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        }
-      });
+    // Planilha resumo: gerada sozinha a partir da planilha do processo.
+    // Agrupa por (produto, empresa vencedora): quantidade = soma das quantidades;
+    // valor total = soma de (quantidade x valor unitário vencedor);
+    // ticket médio = valor total / quantidade.
+    // "AASI", "aasi " e "Aasi" contam como o mesmo produto.
+    function normalizarProduto(t) {
+      return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     }
-    const corpoResumos = listaDinamica('corpo-resumos', 'tpl-resumo', 'btn-add-resumo', calcularTotais);
-    corpoResumos.addEventListener('input', calcularTotais);
-    ativarMoeda(corpoResumos);
-    calcularTotais();
+    function atualizarResumo() {
+      const grupos = new Map();
+      document.querySelectorAll('#corpo-itens tr').forEach(function (linha) {
+        const qtd = parseInt(linha.querySelector('[name="item_quantidade"]').value, 10);
+        const unit = parseBR(linha.querySelector('[name="item_valor_vencedor"]').value);
+        if (isNaN(qtd) || qtd <= 0 || isNaN(unit)) return;
+        const produtoTexto = linha.querySelector('[name="item_produto"]').value.trim().replace(/\s+/g, ' ');
+        const selEmp = linha.querySelector('[name="item_empresa_vencedora"]');
+        const chave = normalizarProduto(produtoTexto) + '|' + selEmp.value;
+        if (!grupos.has(chave)) {
+          grupos.set(chave, {
+            produto: produtoTexto || '—',
+            empresa: selEmp.value ? selEmp.options[selEmp.selectedIndex].text : '—',
+            qtd: 0, total: 0,
+          });
+        }
+        const g = grupos.get(chave);
+        g.qtd += qtd;
+        g.total += Math.round(qtd * unit * 100) / 100;
+      });
+
+      const corpo = document.getElementById('corpo-resumos');
+      corpo.innerHTML = '';
+      let somaQtd = 0, somaTotal = 0;
+      grupos.forEach(function (g) {
+        const total = Math.round(g.total * 100) / 100;
+        const ticket = Math.round((total / g.qtd) * 100) / 100;
+        somaQtd += g.qtd;
+        somaTotal += total;
+        const tr = document.createElement('tr');
+        [
+          [g.qtd.toLocaleString('pt-BR'), 'right'],
+          [g.produto, ''],
+          [formatBR(total), 'right'],
+          [formatBR(ticket), 'right'],
+          [g.empresa, ''],
+        ].forEach(function (c) {
+          const td = document.createElement('td');
+          td.textContent = c[0];
+          if (c[1]) td.style.textAlign = c[1];
+          tr.appendChild(td);
+        });
+        corpo.appendChild(tr);
+      });
+      if (grupos.size === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.style.color = '#6b7280';
+        td.textContent = 'Preencha a Planilha Processo Licitatório (quantidade e valor unitário vencedor) para gerar o resumo.';
+        tr.appendChild(td);
+        corpo.appendChild(tr);
+      }
+      document.getElementById('resumo-soma-quantidade').textContent = somaQtd.toLocaleString('pt-BR');
+      document.getElementById('resumo-soma-valor-total').textContent = formatBR(Math.round(somaTotal * 100) / 100);
+    }
+    corpoItens.addEventListener('input', atualizarResumo);
+    corpoItens.addEventListener('change', atualizarResumo);
+    corpoItens.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-remover]')) atualizarResumo();
+    });
+    document.getElementById('btn-add-item').addEventListener('click', atualizarResumo);
+    atualizarResumo();
 
     // CNPJ: coloca a máscara 00.000.000/0000-00 enquanto a pessoa digita.
     const cnpj = document.getElementById('cnpj');
