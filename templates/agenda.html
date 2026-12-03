@@ -140,7 +140,7 @@
         <tr>
           <td>{{ a.data.strftime('%d/%m/%Y') }}</td>
           <td>{{ a.horario or '—' }}</td>
-          <td>{{ rotulos_tipo_audiencia.get(a.tipo_audiencia, '—') }}</td>
+          <td>{{ a.rotulo_tipo or rotulos_tipo_audiencia.get(a.tipo_audiencia, '—') }}</td>
           <td>
             {% if a.link %}
             <a href="{{ a.link }}" target="_blank" rel="noopener">Acessar</a>
@@ -156,7 +156,7 @@
           <td>{{ a.numero_processo }}</td>
           <td>{{ a.advogados }}</td>
           <td>
-            <a class="btn-detalhe" href="{{ url_for('processo_detalhe', processo_id=a.processo_id) }}">Ver detalhes</a>
+            {% if a.url %}<a class="btn-detalhe" href="{{ a.url }}">Ver detalhes</a>{% else %}—{% endif %}
           </td>
         </tr>
         {% endfor %}

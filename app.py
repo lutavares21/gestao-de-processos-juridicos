@@ -2681,7 +2681,57 @@ def agenda():
             "uf": p.uf,
             "link": link_audiencia,
             "advogados": advogados,
+            "url": url_for("processo_detalhe", processo_id=p.id),
         })
+
+    # Licitações ficam em outra tabela (Licitacao), então entram à parte. Cada
+    # licitação em que vamos participar gera até dois compromissos na agenda:
+    # a sessão da licitação (data e horário da licitação) e a próxima data de
+    # acompanhamento. Licitação não tem modalidade de audiência nem advogado,
+    # então some da lista quando esses filtros estão preenchidos.
+    pode_ver_licitatorio = current_user.eh_administrador or current_user.pode("agenda", "licitatorio")
+    if tipo in ("todos", "licitatorio") and pode_ver_licitatorio and not advogado and not tipo_audiencia:
+        consulta_lic = Licitacao.query.filter(Licitacao.participacao == "sim")
+        if numero_processo:
+            consulta_lic = consulta_lic.filter(or_(
+                Licitacao.edital.ilike(f"%{numero_processo}%"),
+                Licitacao.processo_administrativo.ilike(f"%{numero_processo}%"),
+            ))
+        if parte:
+            consulta_lic = consulta_lic.filter(Licitacao.orgao_licitante.ilike(f"%{parte}%"))
+        if comarca:
+            consulta_lic = consulta_lic.filter(Licitacao.municipio.ilike(f"%{comarca}%"))
+        if uf:
+            consulta_lic = consulta_lic.filter(Licitacao.uf == uf)
+
+        for lic in consulta_lic.all():
+            compromissos = (
+                ("Sessão da licitação", lic.data_licitacao, lic.horario_licitacao),
+                ("Acompanhamento", lic.proxima_data_acompanhamento, lic.proximo_horario_acompanhamento),
+            )
+            for rotulo, data_evento, horario_evento in compromissos:
+                if not data_evento or data_evento < data_de_obj:
+                    continue
+                if data_ate_obj and data_evento > data_ate_obj:
+                    continue
+                audiencias.append({
+                    "processo_id": lic.id,
+                    "numero_processo": lic.edital,
+                    "nome_parte": lic.orgao_licitante,
+                    "tipo_processo": "licitatorio",
+                    "data": data_evento,
+                    "horario": horario_evento,
+                    "tipo_audiencia": None,
+                    "rotulo_tipo": rotulo,
+                    "juizado": None,
+                    "comarca": lic.municipio,
+                    "uf": lic.uf,
+                    "link": None,
+                    "advogados": "—",
+                    # A página de detalhes exige a permissão "cadastrar"; sem ela, sem botão.
+                    "url": (url_for("licitacao_detalhe", licitacao_id=lic.id)
+                            if current_user.pode("cadastrar", "licitatorio") else None),
+                })
 
     audiencias.sort(key=lambda a: (a["data"], a["horario"] or ""))
 
