@@ -6,9 +6,9 @@
 
 {% block conteudo %}
 {% set val = valores if valores else {} %}
-{% macro item_quantidade(nome, titulo, val) %}
-      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; margin-bottom:18px; min-height:40px;">
-        <span class="rotulo-secao" style="margin:0; min-width:170px;">{{ titulo }}</span>
+{% macro item_quantidade(nome, titulo, val, largura_rotulo=170) %}
+      <div style="display:flex; align-items:center; flex-wrap:nowrap; gap:10px 14px; min-height:40px;">
+        <span class="rotulo-secao" style="margin:0; min-width:{{ largura_rotulo }}px;">{{ titulo }}</span>
         <input type="text" inputmode="numeric" id="{{ nome }}" name="{{ nome }}" maxlength="3" pattern="[0-9]{1,3}" title="Número inteiro de 0 a 999" style="width:90px;" value="{{ val.get(nome, '') }}">
         <span>para cada AASI</span>
       </div>
@@ -372,12 +372,22 @@
     <!-- CUSTO OBRIGATÓRIO -->
     <div class="secao">
       <h2>Custo Obrigatório</h2>
-      {{ item_quantidade('pilhas_por_aasi', 'Pilhas (cartelas)', val) }}
-      {{ item_quantidade('desumidificador_por_aasi', 'Desumidificador', val) }}
-      {{ item_quantidade('receptor_por_aasi', 'Receptor', val) }}
-      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; margin-bottom:18px; min-height:40px;">
-        <span class="rotulo-secao" style="margin:0; min-width:170px;">Massa Dreve</span>
-        <input type="text" id="massa_dreve" name="massa_dreve" maxlength="100" style="width:90px;" value="{{ val.get('massa_dreve', '') }}">
+      <!-- Linha 1: Pilhas | Receptor -->
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px 40px; margin-bottom:18px;">
+        {{ item_quantidade('pilhas_por_aasi', 'Pilhas (cartelas)', val) }}
+        {{ item_quantidade('receptor_por_aasi', 'Receptor', val, 120) }}
+      </div>
+      <!-- Linha 2: Desumidificador | Massa Dreve -->
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px 40px; margin-bottom:18px;">
+        {{ item_quantidade('desumidificador_por_aasi', 'Desumidificador', val) }}
+        <div style="display:flex; align-items:center; flex-wrap:nowrap; gap:10px 14px; min-height:40px;">
+          <span class="rotulo-secao" style="margin:0; min-width:120px;">Massa Dreve</span>
+          <input type="text" id="massa_dreve" name="massa_dreve" maxlength="100" style="width:90px;" value="{{ val.get('massa_dreve', '') }}">
+          <select id="massa_dreve_unidade" name="massa_dreve_unidade" style="width:110px;">
+            <option value="mes" {{ 'selected' if val.get('massa_dreve_unidade', 'mes') != 'ano' }}>Mês(s)</option>
+            <option value="ano" {{ 'selected' if val.get('massa_dreve_unidade') == 'ano' }}>Ano(s)</option>
+          </select>
+        </div>
       </div>
       {{ item_sim_nao('molde', 'Molde', false, val, resultados_licitacao) }}
       {{ item_sim_nao('adaptacao_aberta', 'Adaptação aberta', false, val, resultados_licitacao) }}
