@@ -536,11 +536,13 @@ class Licitacao(db.Model):
     desumidificador_por_aasi = db.Column(db.Integer)
     receptor_por_aasi = db.Column(db.Integer)
     massa_dreve = db.Column(db.String(100))
-    massa_dreve_unidade = db.Column(db.String(3))  # "ano" ou "mes"
     # "sim" ou "nao" (vazio = não informado)
     molde = db.Column(db.String(3))
     adaptacao_aberta = db.Column(db.String(3))
     apoio_local = db.Column(db.String(3))
+    # Garantia do produto: quantidade + unidade ("ano" ou "mes")
+    garantia_produto = db.Column(db.Integer)
+    garantia_produto_unidade = db.Column(db.String(3))
 
     # --- Garantia da licitação ---
     garantia_licitacao = db.Column(db.String(3))  # "sim" ou "nao"

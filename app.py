@@ -109,10 +109,11 @@ with app.app_context():
         "desumidificador_por_aasi": "INTEGER",
         "receptor_por_aasi": "INTEGER",
         "massa_dreve": "VARCHAR(100)",
-        "massa_dreve_unidade": "VARCHAR(3)",
         "molde": "VARCHAR(3)",
         "adaptacao_aberta": "VARCHAR(3)",
         "apoio_local": "VARCHAR(3)",
+        "garantia_produto": "INTEGER",
+        "garantia_produto_unidade": "VARCHAR(3)",
         "garantia_licitacao": "VARCHAR(3)",
         "garantia_qual": "VARCHAR(200)",
         # Dados da contratação
@@ -1834,12 +1835,13 @@ def validar_formulario_licitatorio(form):
     desumidificador = quantidade("desumidificador_por_aasi", "Desumidificador")
     receptor = quantidade("receptor_por_aasi", "Receptor")
     massa_dreve = campo("massa_dreve")
-    massa_dreve_unidade = campo("massa_dreve_unidade")
-    if massa_dreve_unidade not in ("", "ano", "mes"):
-        erros.append("Selecione uma unidade válida em Massa Dreve (Ano(s) ou Mês(s)).")
-        massa_dreve_unidade = ""
-    if not massa_dreve:
-        massa_dreve_unidade = ""  # sem valor informado, não guarda a unidade
+    garantia_produto = quantidade("garantia_produto", "Garantia do produto")
+    garantia_produto_unidade = campo("garantia_produto_unidade")
+    if garantia_produto_unidade not in ("", "ano", "mes"):
+        erros.append("Selecione uma unidade válida em Garantia do produto (Ano(s) ou Mês(s)).")
+        garantia_produto_unidade = ""
+    if garantia_produto is None:
+        garantia_produto_unidade = ""  # sem valor informado, não guarda a unidade
 
     # --- Garantia da licitação: "Qual?" só vale quando a resposta é "sim" ---
     garantia_qual = campo("garantia_qual") if respostas["garantia_licitacao"][0] == "sim" else ""
@@ -2012,10 +2014,11 @@ def validar_formulario_licitatorio(form):
         desumidificador_por_aasi=desumidificador,
         receptor_por_aasi=receptor,
         massa_dreve=massa_dreve[:100] or None,
-        massa_dreve_unidade=massa_dreve_unidade or None,
         molde=respostas["molde"][0],
         adaptacao_aberta=respostas["adaptacao_aberta"][0],
         apoio_local=respostas["apoio_local"][0],
+        garantia_produto=garantia_produto,
+        garantia_produto_unidade=garantia_produto_unidade or None,
         garantia_licitacao=respostas["garantia_licitacao"][0],
         garantia_qual=garantia_qual[:200] or None,
         data_homologacao=data_homologacao,
