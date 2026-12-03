@@ -3080,6 +3080,7 @@ FASES_PROCESSUAIS = {
     "execucao": "Execução",
     "stj": "Tribunal Superior - STJ",
     "stf": "Tribunal Superior - STF",
+    "transitado_julgado": "Transitado em julgado",
     "nao_informado": "Não informado",
 }
 

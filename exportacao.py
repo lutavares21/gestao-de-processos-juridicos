@@ -90,6 +90,7 @@ def rotulos_grau(origem):
         "stj": "Tribunal Superior - STJ",
         "stf": "Instância Extraordinária - STF" if origem == "trabalhista" else "Tribunal Superior - STF",
         "tst": "Instância Extraordinária - TST",
+        "transitado_julgado": "Transitado em julgado",
         "nao_informado": "Não informado",
     }
 

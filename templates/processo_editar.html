@@ -356,9 +356,9 @@
                 <select id="grau_instancia" name="grau_instancia">
                   <option value="">Selecione</option>
                   {% if eh_trabalhista %}
-                    {% set graus = [('primeira_instancia','1ª Instância'), ('segunda_instancia_trt','2ª Instância - Recurso TRT'), ('execucao','Execução'), ('tst','Instância Extraordinária - TST'), ('stf','Instância Extraordinária - STF'), ('nao_informado','Não informado')] %}
+                    {% set graus = [('primeira_instancia','1ª Instância'), ('segunda_instancia_trt','2ª Instância - Recurso TRT'), ('execucao','Execução'), ('tst','Instância Extraordinária - TST'), ('stf','Instância Extraordinária - STF'), ('transitado_julgado','Transitado em julgado'), ('nao_informado','Não informado')] %}
                   {% else %}
-                    {% set graus = [('primeira_instancia','1ª Instância'), ('segunda_instancia_tj','2ª Instância - TJ'), ('segunda_instancia_trf','2ª Instância - TRF'), ('execucao','Execução'), ('stj','Tribunal Superior - STJ'), ('stf','Tribunal Superior - STF'), ('nao_informado','Não informado')] %}
+                    {% set graus = [('primeira_instancia','1ª Instância'), ('segunda_instancia_tj','2ª Instância - TJ'), ('segunda_instancia_trf','2ª Instância - TRF'), ('execucao','Execução'), ('stj','Tribunal Superior - STJ'), ('stf','Tribunal Superior - STF'), ('transitado_julgado','Transitado em julgado'), ('nao_informado','Não informado')] %}
                   {% endif %}
                   {% for valor, texto in graus %}
                   <option value="{{ valor }}" {{ 'selected' if p.grau_instancia == valor else '' }}>{{ texto }}</option>
