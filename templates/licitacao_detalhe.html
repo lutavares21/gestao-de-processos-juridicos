@@ -309,7 +309,7 @@
         <!-- 12. PLANILHA RESUMO RESULTADO -->
         <div class="secao">
           <h2>Planilha Resumo Resultado Processo Licitatório</h2>
-          {% if l.resumos %}
+          {% if resumos %}
           <div class="tabela-wrap">
             <table class="tabela-processos tabela-titulos-detalhe">
               <thead>
@@ -322,10 +322,10 @@
                 </tr>
               </thead>
               <tbody>
-                {% for r in l.resumos %}
+                {% for r in resumos %}
                 <tr>
                   <td class="col-num">{{ r.quantidade if r.quantidade is not none else '—' }}</td>
-                  <td>{{ produtos_resumo.get(r.produto, '—') }}</td>
+                  <td>{{ produtos_resumo.get(r.produto, r.produto or '—') }}</td>
                   <td class="col-num">{{ valor_br(r.valor_total) }}</td>
                   <td class="col-num">{{ valor_br(r.ticket_medio) }}</td>
                   <td>{{ empresas_vencedoras.get(r.empresa_vencedora, '—') }}</td>

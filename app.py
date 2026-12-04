@@ -2586,6 +2586,9 @@ def licitacao_detalhe(licitacao_id):
     return render_template(
         "licitacao_detalhe.html",
         l=licitacao,
+        # Resumo sempre calculado na hora a partir da planilha do processo
+        # (assim também aparece em processos salvos antes desta regra).
+        resumos=montar_resumos_a_partir_dos_itens(licitacao.itens),
         tipos_licitacao=TIPOS_LICITACAO,
         objetos_licitacao=OBJETOS_LICITACAO,
         tipos_disputa=TIPOS_DISPUTA,
