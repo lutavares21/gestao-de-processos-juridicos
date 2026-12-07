@@ -309,9 +309,28 @@
         <!-- 12. PLANILHA RESUMO RESULTADO -->
         <div class="secao">
           <h2>Planilha Resumo Resultado Processo Licitatório</h2>
+<style>
+  /* Planilha Resumo: tudo centralizado, exceto valores em dinheiro (à direita) */
+  .tabela-resumo-resultado { table-layout: fixed; width: 100%; }
+  .tabela-resumo-resultado th,
+  .tabela-resumo-resultado td { text-align: center; }
+  .tabela-resumo-resultado th:nth-child(3),
+  .tabela-resumo-resultado td:nth-child(3),
+  .tabela-resumo-resultado th:nth-child(4),
+  .tabela-resumo-resultado td:nth-child(4) { text-align: right; padding-right: 28px; }
+  .tabela-resumo-resultado th:nth-child(1) { width: 11%; }
+  .tabela-resumo-resultado th:nth-child(2) { width: 17%; }
+  .tabela-resumo-resultado th:nth-child(3) { width: 17%; }
+  .tabela-resumo-resultado th:nth-child(4) { width: 17%; }
+  .tabela-resumo-resultado th:nth-child(5) { width: 24%; }
+  .tabela-resumo-resultado th:nth-child(6) { width: 14%; }
+  /* Valores em dinheiro: verde claro quando a Atomed vence, laranja quando perde */
+  .tabela-resumo-resultado td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
+  .tabela-resumo-resultado td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
+</style>
           {% if resumos %}
           <div class="tabela-wrap">
-            <table class="tabela-processos tabela-titulos-detalhe">
+            <table class="tabela-processos tabela-titulos-detalhe tabela-resumo-resultado">
               <thead>
                 <tr>
                   <th class="col-num">Quantidade</th>
@@ -319,16 +338,20 @@
                   <th class="col-num">Valor total</th>
                   <th class="col-num">Ticket médio</th>
                   <th>Empresa vencedora</th>
+                  <th>% do quantitativo</th>
                 </tr>
               </thead>
               <tbody>
+                {% set total_quantitativo = resumos|sum(attribute='quantidade') %}
                 {% for r in resumos %}
+                {% set classe_valor = '' if not r.empresa_vencedora else ('valor-ganho' if r.empresa_vencedora == 'atomed' else 'valor-perda') %}
                 <tr>
-                  <td class="col-num">{{ r.quantidade if r.quantidade is not none else '—' }}</td>
+                  <td>{{ r.quantidade if r.quantidade is not none else '—' }}</td>
                   <td>{{ produtos_resumo.get(r.produto, r.produto or '—') }}</td>
-                  <td class="col-num">{{ valor_br(r.valor_total) }}</td>
-                  <td class="col-num">{{ valor_br(r.ticket_medio) }}</td>
+                  <td class="col-num {{ classe_valor }}">{{ valor_br(r.valor_total) }}</td>
+                  <td class="col-num {{ classe_valor }}">{{ valor_br(r.ticket_medio) }}</td>
                   <td>{{ empresas_vencedoras.get(r.empresa_vencedora, '—') }}</td>
+                  <td>{{ ('%.1f'|format(r.quantidade * 100 / total_quantitativo))|replace('.', ',') ~ '%' if r.quantidade and total_quantitativo else '—' }}</td>
                 </tr>
                 {% endfor %}
               </tbody>

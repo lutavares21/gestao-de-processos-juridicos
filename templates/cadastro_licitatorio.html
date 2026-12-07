@@ -565,6 +565,7 @@
               <th class="col-m">Valor unitário vencedor</th>
               <th class="col-m">Valor total vencedor</th>
               <th class="col-gg">Empresa vencedora</th>
+              <th class="col-m">% do quantitativo</th>
               <th class="col-m">Marca vencedora</th>
               <th class="col-m">Modelo vencedor</th>
               <th class="col-g">Ampla participação / Exclusivo ME/EPP</th>
@@ -592,9 +593,28 @@
     <!-- PLANILHA RESUMO RESULTADO (preenchida sozinha a partir da planilha acima) -->
     <div class="secao">
       <h2>Planilha Resumo Resultado Processo Licitatório</h2>
-      <p class="dica-secao">Esta planilha é preenchida automaticamente a partir da Planilha Processo Licitatório. <br> Quantidade = soma das quantidades; Valor total = soma de quantidade × valor unitário vencedor; Ticket médio = valor total ÷ quantidade. </p>
+      <style>
+        /* Planilha Resumo: tudo centralizado, exceto valores em dinheiro (à direita) */
+        .tabela-resumo-resultado { table-layout: fixed; width: 100%; }
+        .tabela-resumo-resultado th,
+        .tabela-resumo-resultado td { text-align: center; }
+        .tabela-resumo-resultado th:nth-child(3),
+        .tabela-resumo-resultado td:nth-child(3),
+        .tabela-resumo-resultado th:nth-child(4),
+        .tabela-resumo-resultado td:nth-child(4) { text-align: right; padding-right: 28px; }
+        .tabela-resumo-resultado th:nth-child(1) { width: 11%; }
+        .tabela-resumo-resultado th:nth-child(2) { width: 17%; }
+        .tabela-resumo-resultado th:nth-child(3) { width: 17%; }
+        .tabela-resumo-resultado th:nth-child(4) { width: 17%; }
+        .tabela-resumo-resultado th:nth-child(5) { width: 24%; }
+  .tabela-resumo-resultado th:nth-child(6) { width: 14%; }
+        /* Valores em dinheiro: verde claro quando a Atomed vence, laranja quando perde */
+  .tabela-resumo-resultado td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
+  .tabela-resumo-resultado td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
+      </style>
+      <p class="dica-secao">Esta planilha é preenchida automaticamente a partir da Planilha Processo Licitatório (itens agrupados pelo mesmo produto e empresa vencedora, sem diferenciar maiúsculas e minúsculas). Quantidade = soma das quantidades; Valor total = soma de quantidade × valor unitário vencedor; Ticket médio = valor total ÷ quantidade. Não é preciso digitar nada aqui.</p>
       <div class="tabela-wrap" style="margin-bottom:12px;">
-        <table class="tabela-processos tabela-planilha" style="min-width:900px;">
+        <table class="tabela-processos tabela-planilha tabela-resumo-resultado" style="min-width:900px;">
           <thead>
             <tr>
               <th class="col-p">Quantidade</th>
@@ -607,10 +627,11 @@
           <tbody id="corpo-resumos"></tbody>
           <tfoot>
             <tr class="linha-soma">
-              <td id="resumo-soma-quantidade" style="text-align:right;">0</td>
+              <td id="resumo-soma-quantidade">0</td>
               <td>TOTAL</td>
               <td id="resumo-soma-valor-total" style="text-align:right;">0,00</td>
               <td colspan="2"></td>
+              <td id="resumo-soma-percentual">—</td>
             </tr>
           </tfoot>
         </table>
@@ -866,6 +887,7 @@
           grupos.set(chave, {
             produto: produtoTexto || '—',
             empresa: selEmp.value ? selEmp.options[selEmp.selectedIndex].text : '—',
+            empresaCodigo: selEmp.value,
             qtd: 0, total: 0,
           });
         }
@@ -877,22 +899,27 @@
       const corpo = document.getElementById('corpo-resumos');
       corpo.innerHTML = '';
       let somaQtd = 0, somaTotal = 0;
+      let quantitativo = 0;
+      grupos.forEach(function (g) { quantitativo += g.qtd; });
       grupos.forEach(function (g) {
         const total = Math.round(g.total * 100) / 100;
         const ticket = Math.round((total / g.qtd) * 100) / 100;
         somaQtd += g.qtd;
         somaTotal += total;
         const tr = document.createElement('tr');
+        // Verde quando a Atomed vence o item; laranja quando outra empresa vence.
+        const classeValor = !g.empresaCodigo ? '' : (g.empresaCodigo === 'atomed' ? 'valor-ganho' : 'valor-perda');
         [
-          [g.qtd.toLocaleString('pt-BR'), 'right'],
+          [g.qtd.toLocaleString('pt-BR'), ''],
           [g.produto, ''],
-          [formatBR(total), 'right'],
-          [formatBR(ticket), 'right'],
+          [formatBR(total), classeValor],
+          [formatBR(ticket), classeValor],
           [g.empresa, ''],
+          [(g.qtd * 100 / quantitativo).toFixed(1).replace('.', ',') + '%', ''],
         ].forEach(function (c) {
           const td = document.createElement('td');
           td.textContent = c[0];
-          if (c[1]) td.style.textAlign = c[1];
+          if (c[1]) td.className = c[1];
           tr.appendChild(td);
         });
         corpo.appendChild(tr);
@@ -900,12 +927,13 @@
       if (grupos.size === 0) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 5;
+        td.colSpan = 6;
         td.style.color = '#6b7280';
         td.textContent = 'Preencha a Planilha Processo Licitatório para gerar o resumo.';
         tr.appendChild(td);
         corpo.appendChild(tr);
       }
+      document.getElementById('resumo-soma-percentual').textContent = somaQtd > 0 ? '100%' : '—';
       document.getElementById('resumo-soma-quantidade').textContent = somaQtd.toLocaleString('pt-BR');
       document.getElementById('resumo-soma-valor-total').textContent = formatBR(Math.round(somaTotal * 100) / 100);
     }

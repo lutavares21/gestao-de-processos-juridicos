@@ -2184,7 +2184,10 @@ def licitacao_editar(licitacao_id):
     # (cascade delete-orphan apaga as antigas).
     licitacao.aditivos = aditivos
     licitacao.itens = itens
-    licitacao.resumos = resumos
+    # Se os itens não têm quantidade/valor para gerar o resumo (processo antigo,
+    # com resumo digitado à mão), mantém o resumo que já estava gravado.
+    if resumos or not itens:
+        licitacao.resumos = resumos
 
     registrar_atividade(
         "processo_editado",
@@ -2588,7 +2591,7 @@ def licitacao_detalhe(licitacao_id):
         l=licitacao,
         # Resumo sempre calculado na hora a partir da planilha do processo
         # (assim também aparece em processos salvos antes desta regra).
-        resumos=montar_resumos_a_partir_dos_itens(licitacao.itens),
+        resumos=montar_resumos_a_partir_dos_itens(licitacao.itens) or list(licitacao.resumos),
         tipos_licitacao=TIPOS_LICITACAO,
         objetos_licitacao=OBJETOS_LICITACAO,
         tipos_disputa=TIPOS_DISPUTA,
