@@ -655,6 +655,51 @@
 {% endblock %}
 
 {% block scripts_extra %}
+<style>
+  /* Barra de rolagem horizontal duplicada no topo das planilhas */
+  .scroll-topo { overflow-x: auto; overflow-y: hidden; height: 16px; margin-bottom: 4px; }
+  .scroll-topo > div { height: 1px; }
+</style>
+<script>
+  // Barra de rolagem horizontal também no topo das planilhas (em cima e embaixo).
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.tabela-wrap').forEach((wrap) => {
+      const tabela = wrap.querySelector('table');
+      if (!tabela) return;
+
+      const topo = document.createElement('div');
+      topo.className = 'scroll-topo';
+      const interno = document.createElement('div');
+      topo.appendChild(interno);
+      wrap.parentNode.insertBefore(topo, wrap);
+
+      function ajustar() {
+        interno.style.width = tabela.scrollWidth + 'px';
+        topo.style.display = tabela.scrollWidth > wrap.clientWidth ? '' : 'none';
+      }
+      ajustar();
+      window.addEventListener('resize', ajustar);
+      if (window.ResizeObserver) {
+        new ResizeObserver(ajustar).observe(tabela);
+        new ResizeObserver(ajustar).observe(wrap);
+      }
+
+      let sincronizando = false;
+      topo.addEventListener('scroll', () => {
+        if (sincronizando) return;
+        sincronizando = true;
+        wrap.scrollLeft = topo.scrollLeft;
+        sincronizando = false;
+      });
+      wrap.addEventListener('scroll', () => {
+        if (sincronizando) return;
+        sincronizando = true;
+        topo.scrollLeft = wrap.scrollLeft;
+        sincronizando = false;
+      });
+    });
+  });
+</script>
 <script>
 {% if modo_edicao %}
     function confirmarEdicao() {
