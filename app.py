@@ -324,14 +324,16 @@ EMPRESAS_VENCEDORAS = {
     "med_el": "MED-EL (São Paulo - SP)",
     "politec": "Politec (Barueri - SP)",
     "advanced_bionics": "Advanced Bionics (Olímpia - SP)",
+    "fracassado": "Fracassado",  # item sem vencedor: a disputa fracassou
 }
 
 # Coluna "Ampla Participação ou Exclusivo ME/EPP" da planilha do processo.
 # Justificativas de não participação (as opções reais virão da cliente).
 JUSTIFICATIVAS_NAO_PARTICIPACAO = {
-    "opcao_1": "Opção 1",
-    "opcao_2": "Opção 2",
-    "opcao_3": "Opção 3",
+    "apoio_local": "Apoio Local",
+    "exclusivo_me_epp": "Exclusivo para ME/EPP",
+    "preco_referencial_baixo": "Preço Referencial baixo",
+    "produto_fora_portfolio": "Produto não faz parte do portfólio",
 }
 
 PARTICIPACAO_ITEM = {
@@ -1733,6 +1735,8 @@ def montar_resumos_a_partir_dos_itens(itens):
 
     grupos = {}
     for item in itens:
+        if item.empresa_vencedora == "fracassado":
+            continue  # sem empresa vencedora: não entra no resumo
         if not item.quantidade or item.valor_vencedor is None:
             continue
         texto = " ".join((item.produto or "").split())
@@ -1744,7 +1748,10 @@ def montar_resumos_a_partir_dos_itens(itens):
         grupo["total"] += (Decimal(str(item.valor_vencedor)) * item.quantidade).quantize(Decimal("0.01"))
 
     resumos = []
-    for ordem, ((norm, empresa), g) in enumerate(grupos.items(), start=1):
+    # Atomed sempre primeiro; os concorrentes vêm depois (sort estável: dentro de
+    # cada bloco, vale a ordem em que apareceram na planilha).
+    ordenados = sorted(grupos.items(), key=lambda kv: kv[0][1] != EMPRESA_PROPRIA_LICITACAO)
+    for ordem, ((norm, empresa), g) in enumerate(ordenados, start=1):
         ticket = (g["total"] / g["quantidade"]).quantize(Decimal("0.01"))
         produto = conhecidos.get(norm) or g["produto"][:100]
         resumos.append(LicitacaoResumo(
@@ -3698,7 +3705,7 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None):
     }
 
     # ---- Itens (planilha do processo) ---------------------------------------
-    itens_disputados = itens_ganhos = 0
+    itens_disputados = itens_ganhos = itens_fracassados = 0
     valor_ganho = 0.0  # valor total vencedor (quantidade x valor unitário) dos itens que ganhamos
     diferencas = []  # % que o nosso último lance ficou acima do vencedor, nos itens perdidos
     concorrentes = {}  # empresa -> [itens vencidos, valor]
@@ -3708,6 +3715,9 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None):
         for item in lic.itens:
             if not item.empresa_vencedora:
                 continue
+            if item.empresa_vencedora == "fracassado":
+                itens_fracassados += 1
+                continue  # ninguém venceu: não conta como ganho nem como perdido
             itens_disputados += 1
             if item.empresa_vencedora == EMPRESA_PROPRIA_LICITACAO:
                 itens_ganhos += 1
@@ -3723,6 +3733,7 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None):
                 )
     dados["itens"] = {
         "disputados": itens_disputados,
+        "fracassados": itens_fracassados,
         "ganhos": itens_ganhos,
         "perdidos": itens_disputados - itens_ganhos,
         "valor_ganho": round(valor_ganho, 2),

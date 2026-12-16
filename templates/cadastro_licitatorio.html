@@ -929,6 +929,7 @@
         if (isNaN(qtd) || qtd <= 0 || isNaN(unit)) return;
         const produtoTexto = linha.querySelector('[name="item_produto"]').value.trim().replace(/\s+/g, ' ');
         const selEmp = linha.querySelector('[name="item_empresa_vencedora"]');
+        if (selEmp.value === 'fracassado') return; // sem vencedor: fora do resumo
         const chave = normalizarProduto(produtoTexto) + '|' + selEmp.value;
         if (!grupos.has(chave)) {
           grupos.set(chave, {
@@ -948,7 +949,10 @@
       let somaQtd = 0, somaTotal = 0;
       let quantitativo = 0;
       grupos.forEach(function (g) { quantitativo += g.qtd; });
-      grupos.forEach(function (g) {
+      const ordenados = Array.from(grupos.values()).sort(function (a, b) {
+        return (a.empresaCodigo === 'atomed' ? 0 : 1) - (b.empresaCodigo === 'atomed' ? 0 : 1);
+      });
+      ordenados.forEach(function (g) {
         const total = Math.round(g.total * 100) / 100;
         const ticket = Math.round((total / g.qtd) * 100) / 100;
         somaQtd += g.qtd;
