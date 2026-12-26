@@ -173,6 +173,15 @@
             {{ cv('Data da adjudicação', l.data_adjudicacao|data_br) }}
             {{ cv_moeda('Valor total do contrato (R$)', l.valor_total_contrato) }}
           </div>
+          {% if l.valor_contrato_alterado is not none %}
+          <div class="linha">
+            {{ cv_moeda('Valor alterado do contrato (R$)', l.valor_contrato_alterado) }}
+            <div class="campo" style="flex:2;">
+              <label>Justificação da alteração</label>
+              <div class="valor" style="white-space:pre-wrap; align-items:flex-start;">{{ l.justificativa_alteracao_valor or '—' }}</div>
+            </div>
+          </div>
+          {% endif %}
           <div class="linha">
             {{ cv('Nº do contrato', l.numero_contrato) }}
             {{ cv('Nº da ata', l.numero_ata) }}
@@ -306,6 +315,8 @@
           {% endif %}
         </div>
 
+        {# O resumo só aparece depois da adjudicação #}
+        {% if l.data_adjudicacao %}
         <!-- 12. PLANILHA RESUMO RESULTADO -->
         <div class="secao">
           <h2>Planilha Resumo Resultado Processo Licitatório</h2>
@@ -320,9 +331,9 @@
   .tabela-resumo-resultado td:nth-child(3),
   .tabela-resumo-resultado th:nth-child(4),
   .tabela-resumo-resultado td:nth-child(4) { text-align: right; padding-right: 28px; }
-  .tabela-resumo-resultado th:nth-child(1) { width: 12%; }
-  .tabela-resumo-resultado th:nth-child(2) { width: 14%; }
-  .tabela-resumo-resultado th:nth-child(3) { width: 17%; }
+  .tabela-resumo-resultado th:nth-child(1) { width: 14%; }
+  .tabela-resumo-resultado th:nth-child(2) { width: 13%; }
+  .tabela-resumo-resultado th:nth-child(3) { width: 16%; }
   .tabela-resumo-resultado th:nth-child(4) { width: 15%; }
   .tabela-resumo-resultado th:nth-child(5) { width: 22%; }
   .tabela-resumo-resultado th:nth-child(6) { width: 20%; }
@@ -363,6 +374,7 @@
           <div class="estado-vazio">Nenhuma linha cadastrada no resumo do resultado.</div>
           {% endif %}
         </div>
+        {% endif %}
 {% endblock %}
 
 {% block scripts_extra %}

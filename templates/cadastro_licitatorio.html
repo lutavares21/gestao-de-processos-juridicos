@@ -409,7 +409,28 @@
         </div>
         <div class="campo">
           <label for="valor_total_contrato">Valor total contrato (R$)</label>
-          <input type="number" id="valor_total_contrato" name="valor_total_contrato" step="0.01" min="0" placeholder="0,00" value="{{ val.get('valor_total_contrato', '') }}">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" class="moeda" id="valor_total_contrato" name="valor_total_contrato" readonly tabindex="-1" placeholder="0,00" value="{{ val.get('valor_total_contrato', '') }}">
+            <button type="button" class="btn btn-adicionar" id="btn-alterar-valor" style="white-space:nowrap;">ALTERAR VALOR</button>
+          </div>
+          <small style="color:#6b7280;">Calculado automaticamente: total da Planilha Resumo.</small>
+        </div>
+      </div>
+
+      {# Alteração manual do valor: só com justificação. O valor automático continua visível acima. #}
+      {% set alterando = val.get('valor_contrato_alterado') or val.get('justificativa_alteracao_valor') %}
+      <div id="bloco-alteracao-valor" {{ '' if alterando else 'style="display:none;"' }}>
+        <div class="linha">
+          <div class="campo">
+            <label for="valor_contrato_alterado">Novo valor do contrato (R$)</label>
+            <input type="text" class="moeda" inputmode="decimal" id="valor_contrato_alterado" name="valor_contrato_alterado" maxlength="18" placeholder="0,00" value="{{ val.get('valor_contrato_alterado', '') }}">
+          </div>
+        </div>
+        <div class="linha">
+          <div class="campo">
+            <label for="justificativa_alteracao_valor">Justificação da alteração</label>
+            <textarea id="justificativa_alteracao_valor" name="justificativa_alteracao_valor" rows="5" maxlength="5000" placeholder="Explique o motivo da alteração do valor (obrigatório)">{{ val.get('justificativa_alteracao_valor', '') }}</textarea>
+          </div>
         </div>
       </div>
 
@@ -589,8 +610,9 @@
       <template id="tpl-item">{{ linha_item({}, empresas_vencedoras, participacao_item) }}</template>
     </div>
 
-    <!-- PLANILHA RESUMO RESULTADO (preenchida sozinha a partir da planilha acima) -->
-    <div class="secao">
+    <!-- PLANILHA RESUMO RESULTADO (preenchida sozinha a partir da planilha acima;
+         só aparece com a Data adjudicação preenchida) -->
+    <div class="secao" id="secao-resumo-resultado" {{ '' if val.get('data_adjudicacao') else 'style="display:none;"' }}>
       <h2>Planilha Resumo Resultado Processo Licitatório</h2>
       <style>
         /* Planilha Resumo: tudo centralizado, exceto valores em dinheiro (à direita) */
@@ -603,9 +625,9 @@
         .tabela-resumo-resultado td:nth-child(3),
         .tabela-resumo-resultado th:nth-child(4),
         .tabela-resumo-resultado td:nth-child(4) { text-align: right; padding-right: 28px; }
-        .tabela-resumo-resultado th:nth-child(1) { width: 12%; }
-        .tabela-resumo-resultado th:nth-child(2) { width: 14%; }
-        .tabela-resumo-resultado th:nth-child(3) { width: 17%; }
+        .tabela-resumo-resultado th:nth-child(1) { width: 14%; }
+        .tabela-resumo-resultado th:nth-child(2) { width: 13%; }
+        .tabela-resumo-resultado th:nth-child(3) { width: 16%; }
         .tabela-resumo-resultado th:nth-child(4) { width: 15%; }
         .tabela-resumo-resultado th:nth-child(5) { width: 22%; }
   .tabela-resumo-resultado th:nth-child(6) { width: 20%; }
@@ -910,6 +932,57 @@
     }
     const corpoItens = listaDinamica('corpo-itens', 'tpl-item', 'btn-add-item', atualizarItens);
     ativarMoeda(corpoItens);
+    // Valor total do contrato: preenchido pela Planilha Resumo (formato contábil 1.234,56).
+    const campoContrato = document.getElementById('valor_total_contrato');
+    formatarCampoMoeda(campoContrato);
+
+    // Alterar valor do contrato: abre o novo valor + justificação (obrigatória).
+    const blocoAlteracao = document.getElementById('bloco-alteracao-valor');
+    const btnAlterar = document.getElementById('btn-alterar-valor');
+    const campoNovoValor = document.getElementById('valor_contrato_alterado');
+    const campoJustAlteracao = document.getElementById('justificativa_alteracao_valor');
+    ativarMoeda(campoNovoValor.parentNode);
+    function atualizarBotaoAlterar() {
+      const aberto = blocoAlteracao.style.display !== 'none';
+      btnAlterar.textContent = aberto ? 'CANCELAR ALTERAÇÃO' : 'ALTERAR VALOR';
+    }
+    function validarAlteracao() {
+      const temValor = campoNovoValor.value.trim() !== '';
+      const temJustificativa = campoJustAlteracao.value.trim() !== '';
+      campoJustAlteracao.setCustomValidity(temValor && !temJustificativa
+        ? 'Preencha a justificação para alterar o valor do contrato.' : '');
+      campoNovoValor.setCustomValidity(temJustificativa && !temValor
+        ? 'Informe o novo valor do contrato.' : '');
+    }
+    btnAlterar.addEventListener('click', function () {
+      const aberto = blocoAlteracao.style.display !== 'none';
+      if (aberto) {
+        // Cancelar: esvazia os campos e volta só ao valor automático.
+        campoNovoValor.value = '';
+        campoJustAlteracao.value = '';
+        blocoAlteracao.style.display = 'none';
+      } else {
+        blocoAlteracao.style.display = '';
+        campoNovoValor.focus();
+      }
+      validarAlteracao();
+      atualizarBotaoAlterar();
+    });
+    campoNovoValor.addEventListener('input', validarAlteracao);
+    campoJustAlteracao.addEventListener('input', validarAlteracao);
+    validarAlteracao();
+    atualizarBotaoAlterar();
+
+    // Planilha Resumo: só aparece quando a Data adjudicação está preenchida.
+    const campoAdjudicacao = document.getElementById('data_adjudicacao');
+    const secaoResumo = document.getElementById('secao-resumo-resultado');
+    function atualizarVisibilidadeResumo() {
+      secaoResumo.style.display = campoAdjudicacao.value ? '' : 'none';
+      atualizarResumo();
+    }
+    campoAdjudicacao.addEventListener('input', atualizarVisibilidadeResumo);
+    campoAdjudicacao.addEventListener('change', atualizarVisibilidadeResumo);
+    atualizarVisibilidadeResumo();
     corpoItens.addEventListener('input', atualizarItens);
     atualizarItens();
 
@@ -983,6 +1056,10 @@
         td.textContent = 'Preencha a Planilha Processo Licitatório para gerar o resumo.';
         tr.appendChild(td);
         corpo.appendChild(tr);
+      }
+      // Valor total do contrato = linha TOTAL da Planilha Resumo (após a adjudicação).
+      if (document.getElementById('data_adjudicacao').value && grupos.size > 0) {
+        document.getElementById('valor_total_contrato').value = formatBR(Math.round(somaTotal * 100) / 100);
       }
       document.getElementById('resumo-soma-percentual').textContent = somaQtd > 0 ? '100%' : '—';
       document.getElementById('resumo-soma-quantidade').textContent = somaQtd.toLocaleString('pt-BR');

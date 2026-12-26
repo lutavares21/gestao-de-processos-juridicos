@@ -552,6 +552,10 @@ class Licitacao(db.Model):
     data_homologacao = db.Column(db.Date)
     data_adjudicacao = db.Column(db.Date)
     valor_total_contrato = db.Column(db.Numeric(14, 2))
+    # Alteração manual do valor do contrato (o valor_total_contrato continua sendo o
+    # calculado pela Planilha Resumo; os dois ficam registrados).
+    valor_contrato_alterado = db.Column(db.Numeric(14, 2))
+    justificativa_alteracao_valor = db.Column(db.Text)
     numero_contrato = db.Column(db.String(60))
     numero_ata = db.Column(db.String(60))
     contrato_numero_processo = db.Column(db.String(60))

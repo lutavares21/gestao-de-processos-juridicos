@@ -120,6 +120,8 @@ with app.app_context():
         "data_homologacao": "DATE",
         "data_adjudicacao": "DATE",
         "valor_total_contrato": "NUMERIC(14, 2)",
+        "valor_contrato_alterado": "NUMERIC(14, 2)",
+        "justificativa_alteracao_valor": "TEXT",
         "numero_contrato": "VARCHAR(60)",
         "numero_ata": "VARCHAR(60)",
         "contrato_numero_processo": "VARCHAR(60)",
@@ -1950,6 +1952,16 @@ def validar_formulario_licitatorio(form):
         erros.append("A vigência final do contrato não pode ser anterior à vigência inicial.")
     valor_total_contrato = decimal_valido(campo("valor_total_contrato"), "Valor total do contrato")
 
+    # Alteração manual do valor do contrato: só vale com a justificação.
+    valor_contrato_alterado = decimal_valido(campo("valor_contrato_alterado"), "Novo valor do contrato")
+    justificativa_alteracao_valor = campo("justificativa_alteracao_valor")
+    if len(justificativa_alteracao_valor) > 5000:
+        erros.append("A justificação da alteração pode ter no máximo 5.000 caracteres.")
+    if valor_contrato_alterado is not None and not justificativa_alteracao_valor:
+        erros.append("Preencha a justificação da alteração para alterar o valor do contrato.")
+    if justificativa_alteracao_valor and not campo("valor_contrato_alterado"):
+        erros.append("Informe o novo valor do contrato ou apague a justificação da alteração.")
+
     linhas_aditivos = linhas_do_formulario(form, CAMPOS_ADITIVO)
     aditivos = []
     for i, linha in enumerate(linhas_aditivos, start=1):
@@ -2013,6 +2025,13 @@ def validar_formulario_licitatorio(form):
     resumos = montar_resumos_a_partir_dos_itens(itens)
     linhas_resumos = []
 
+    # Valor total do contrato: calculado pela Planilha Resumo (soma do valor
+    # total de todas as linhas, a mesma da linha TOTAL do resumo). Só vale
+    # depois da adjudicação e quando há resumo; do contrário, mantém o valor
+    # que já estava no formulário.
+    if data_adjudicacao and resumos:
+        valor_total_contrato = sum((r.valor_total for r in resumos), Decimal("0.00"))
+
     dados = dict(
         tipo_processo=campo("tipo_processo"),
         participacao=campo("participacao"),
@@ -2063,6 +2082,8 @@ def validar_formulario_licitatorio(form):
         data_homologacao=data_homologacao,
         data_adjudicacao=data_adjudicacao,
         valor_total_contrato=valor_total_contrato,
+        valor_contrato_alterado=valor_contrato_alterado,
+        justificativa_alteracao_valor=justificativa_alteracao_valor or None,
         numero_contrato=campo("numero_contrato")[:60] or None,
         numero_ata=campo("numero_ata")[:60] or None,
         contrato_numero_processo=campo("contrato_numero_processo")[:60] or None,
