@@ -422,7 +422,10 @@
         <div class="linha">
           <div class="campo">
             <label for="valor_contrato_alterado">Novo valor do contrato (R$)</label>
-            <input type="text" class="moeda" inputmode="decimal" id="valor_contrato_alterado" name="valor_contrato_alterado" maxlength="18" placeholder="0,00" value="{{ val.get('valor_contrato_alterado', '') }}">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input type="text" class="moeda" inputmode="decimal" id="valor_contrato_alterado" name="valor_contrato_alterado" maxlength="18" placeholder="0,00" value="{{ val.get('valor_contrato_alterado', '') }}" style="flex:1; min-width:160px;">
+              <button type="button" class="btn btn-excluir" id="btn-excluir-alteracao" style="display:none; white-space:nowrap;">EXCLUIR ALTERAÇÃO</button>
+            </div>
           </div>
         </div>
         <div class="linha">
@@ -948,6 +951,7 @@
     const campoNovoValor = document.getElementById('valor_contrato_alterado');
     const campoJustAlteracao = document.getElementById('justificativa_alteracao_valor');
     ativarMoeda(campoNovoValor.parentNode);
+    const btnExcluirAlteracao = document.getElementById('btn-excluir-alteracao');
     let estadoAlteracao = 'fechado';
 
     function definirEstadoAlteracao(estado) {
@@ -957,6 +961,7 @@
       campoNovoValor.readOnly = travado;
       campoJustAlteracao.readOnly = travado;
       btnConfirmar.style.display = estado === 'editando' ? '' : 'none';
+      btnExcluirAlteracao.style.display = estado === 'confirmado' ? '' : 'none';
       // Fechado: ALTERAR VALOR. Editando: CANCELAR. Confirmado: ALTERAR VALOR (destrava).
       btnAlterar.textContent = estado === 'editando' ? 'CANCELAR ALTERAÇÃO' : 'ALTERAR VALOR';
     }
@@ -982,6 +987,14 @@
         campoJustAlteracao.value = '';
         definirEstadoAlteracao('fechado');
       }
+      validarAlteracao();
+    });
+    // Excluir alteração: apaga o novo valor e a justificativa (vale ao salvar o processo).
+    btnExcluirAlteracao.addEventListener('click', function () {
+      if (!confirm('Excluir a alteração do valor do contrato?')) return;
+      campoNovoValor.value = '';
+      campoJustAlteracao.value = '';
+      definirEstadoAlteracao('fechado');
       validarAlteracao();
     });
     btnConfirmar.addEventListener('click', function () {
