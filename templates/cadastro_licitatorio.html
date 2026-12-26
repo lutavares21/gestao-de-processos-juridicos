@@ -409,9 +409,9 @@
         </div>
         <div class="campo">
           <label for="valor_total_contrato">Valor total contrato (R$)</label>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <input type="text" class="moeda" id="valor_total_contrato" name="valor_total_contrato" readonly tabindex="-1" placeholder="0,00" value="{{ val.get('valor_total_contrato', '') }}">
-            <button type="button" class="btn btn-adicionar" id="btn-alterar-valor" style="white-space:nowrap;">ALTERAR VALOR</button>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <input type="text" class="moeda" id="valor_total_contrato" name="valor_total_contrato" readonly tabindex="-1" placeholder="0,00" value="{{ val.get('valor_total_contrato', '') }}" style="width:100%; box-sizing:border-box;">
+            <button type="button" class="btn btn-adicionar" id="btn-alterar-valor" style="width:100%; box-sizing:border-box; justify-content:center; white-space:nowrap;">ALTERAR VALOR</button>
           </div>
           <small style="color:#6b7280;">Calculado automaticamente: total da Planilha Resumo.</small>
         </div>
