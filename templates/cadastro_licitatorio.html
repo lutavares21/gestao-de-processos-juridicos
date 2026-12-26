@@ -413,7 +413,6 @@
             <input type="text" class="moeda" id="valor_total_contrato" name="valor_total_contrato" readonly tabindex="-1" placeholder="0,00" value="{{ val.get('valor_total_contrato', '') }}" style="width:100%; box-sizing:border-box;">
             <button type="button" class="btn btn-adicionar" id="btn-alterar-valor" style="width:100%; box-sizing:border-box; justify-content:center; white-space:nowrap;">ALTERAR VALOR</button>
           </div>
-          <small style="color:#6b7280;">Calculado automaticamente: total da Planilha Resumo.</small>
         </div>
       </div>
 
@@ -428,8 +427,13 @@
         </div>
         <div class="linha">
           <div class="campo">
-            <label for="justificativa_alteracao_valor">Justificação da alteração</label>
-            <textarea id="justificativa_alteracao_valor" name="justificativa_alteracao_valor" rows="5" maxlength="5000" placeholder="Explique o motivo da alteração do valor (obrigatório)">{{ val.get('justificativa_alteracao_valor', '') }}</textarea>
+            <label for="justificativa_alteracao_valor">Justificativa da alteração (obrigatório)</label>
+            <textarea id="justificativa_alteracao_valor" name="justificativa_alteracao_valor" rows="5" maxlength="5000">{{ val.get('justificativa_alteracao_valor', '') }}</textarea>
+          </div>
+        </div>
+        <div class="linha">
+          <div class="campo">
+            <button type="button" class="btn btn-salvar" id="btn-confirmar-alteracao">CONFIRMAR ALTERAÇÃO</button>
           </div>
         </div>
       </div>
@@ -936,42 +940,80 @@
     const campoContrato = document.getElementById('valor_total_contrato');
     formatarCampoMoeda(campoContrato);
 
-    // Alterar valor do contrato: abre o novo valor + justificação (obrigatória).
+    // Alterar valor do contrato: novo valor + justificativa (obrigatória) + confirmação.
+    // Estados: fechado -> editando (CONFIRMAR ALTERAÇÃO) -> confirmado (campos travados).
     const blocoAlteracao = document.getElementById('bloco-alteracao-valor');
     const btnAlterar = document.getElementById('btn-alterar-valor');
+    const btnConfirmar = document.getElementById('btn-confirmar-alteracao');
     const campoNovoValor = document.getElementById('valor_contrato_alterado');
     const campoJustAlteracao = document.getElementById('justificativa_alteracao_valor');
     ativarMoeda(campoNovoValor.parentNode);
-    function atualizarBotaoAlterar() {
-      const aberto = blocoAlteracao.style.display !== 'none';
-      btnAlterar.textContent = aberto ? 'CANCELAR ALTERAÇÃO' : 'ALTERAR VALOR';
+    let estadoAlteracao = 'fechado';
+
+    function definirEstadoAlteracao(estado) {
+      estadoAlteracao = estado;
+      const travado = estado === 'confirmado';
+      blocoAlteracao.style.display = estado === 'fechado' ? 'none' : '';
+      campoNovoValor.readOnly = travado;
+      campoJustAlteracao.readOnly = travado;
+      btnConfirmar.style.display = estado === 'editando' ? '' : 'none';
+      // Fechado: ALTERAR VALOR. Editando: CANCELAR. Confirmado: ALTERAR VALOR (destrava).
+      btnAlterar.textContent = estado === 'editando' ? 'CANCELAR ALTERAÇÃO' : 'ALTERAR VALOR';
     }
     function validarAlteracao() {
       const temValor = campoNovoValor.value.trim() !== '';
       const temJustificativa = campoJustAlteracao.value.trim() !== '';
       campoJustAlteracao.setCustomValidity(temValor && !temJustificativa
-        ? 'Preencha a justificação para alterar o valor do contrato.' : '');
+        ? 'Preencha a justificativa para alterar o valor do contrato.' : '');
       campoNovoValor.setCustomValidity(temJustificativa && !temValor
         ? 'Informe o novo valor do contrato.' : '');
+      return temValor && temJustificativa;
     }
     btnAlterar.addEventListener('click', function () {
-      const aberto = blocoAlteracao.style.display !== 'none';
-      if (aberto) {
+      if (estadoAlteracao === 'fechado') {
+        definirEstadoAlteracao('editando');
+        campoNovoValor.focus();
+      } else if (estadoAlteracao === 'confirmado') {
+        definirEstadoAlteracao('editando');   // destrava para ajustar
+        campoNovoValor.focus();
+      } else {
         // Cancelar: esvazia os campos e volta só ao valor automático.
         campoNovoValor.value = '';
         campoJustAlteracao.value = '';
-        blocoAlteracao.style.display = 'none';
-      } else {
-        blocoAlteracao.style.display = '';
-        campoNovoValor.focus();
+        definirEstadoAlteracao('fechado');
       }
       validarAlteracao();
-      atualizarBotaoAlterar();
+    });
+    btnConfirmar.addEventListener('click', function () {
+      if (!validarAlteracao()) {
+        // Falta valor ou justificativa: mostra o aviso do campo que está vazio.
+        (campoNovoValor.value.trim() === '' ? campoNovoValor : campoJustAlteracao).reportValidity();
+        return;
+      }
+      formatarCampoMoeda(campoNovoValor);
+      definirEstadoAlteracao('confirmado');
     });
     campoNovoValor.addEventListener('input', validarAlteracao);
     campoJustAlteracao.addEventListener('input', validarAlteracao);
+    // Ao salvar o processo, a alteração precisa estar confirmada.
+    document.querySelector('form[method="POST"]').addEventListener('submit', function (ev) {
+      if (estadoAlteracao === 'editando') {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        if (!validarAlteracao()) {
+          (campoNovoValor.value.trim() === '' ? campoNovoValor : campoJustAlteracao).reportValidity();
+        } else {
+          btnConfirmar.scrollIntoView({ block: 'center' });
+          alert('Clique em CONFIRMAR ALTERAÇÃO para confirmar o novo valor do contrato antes de salvar.');
+        }
+      }
+    }, true);
+    // Estado inicial: com valor e justificativa já salvos, abre confirmado; com um só, editando.
+    const jaTemValor = campoNovoValor.value.trim() !== '';
+    const jaTemJustificativa = campoJustAlteracao.value.trim() !== '';
+    definirEstadoAlteracao(jaTemValor && jaTemJustificativa ? 'confirmado'
+      : (jaTemValor || jaTemJustificativa ? 'editando' : 'fechado'));
     validarAlteracao();
-    atualizarBotaoAlterar();
 
     // Planilha Resumo: só aparece quando a Data adjudicação está preenchida.
     const campoAdjudicacao = document.getElementById('data_adjudicacao');
