@@ -7,6 +7,7 @@ import csv
 import io
 import os
 import re
+import sqlite3
 import time
 import unicodedata
 from datetime import datetime, date, timedelta
@@ -17,7 +18,8 @@ from flask_login import (
     LoginManager, login_user, logout_user, login_required, current_user,
 )
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import func, case, or_, and_, false
+from sqlalchemy import func, case, or_, and_, false, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import selectinload
 from werkzeug.security import check_password_hash, generate_password_hash
 from models import (
@@ -26,6 +28,27 @@ from models import (
     Licitacao, LicitacaoAditivo, LicitacaoItem, LicitacaoResumo,
 )
 import exportacao  # montagem dos arquivos Excel e PDF (exportacao.py)
+
+# ----------------------------------------------------------------------
+# Busca sem diferenciar maiúsculas/minúsculas nem acentos
+# ----------------------------------------------------------------------
+# O SQLite só ignora maiúsculas/minúsculas em letras sem acento, por isso
+# registramos no banco a função "sem_acento", usada pelas pesquisas.
+def normalizar_busca(texto):
+    decomposto = unicodedata.normalize("NFD", str(texto or ""))
+    return "".join(c for c in decomposto if unicodedata.category(c) != "Mn").casefold()
+
+
+@event.listens_for(Engine, "connect")
+def registrar_funcoes_sqlite(conexao, _registro):
+    if isinstance(conexao, sqlite3.Connection):
+        conexao.create_function("sem_acento", 1, normalizar_busca)
+
+
+def contem(coluna, termo):
+    """Filtro "coluna contém o termo", ignorando maiúsculas e acentos."""
+    return func.sem_acento(coluna).contains(normalizar_busca(termo), autoescape=True)
+
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///processos.db"
@@ -2263,13 +2286,13 @@ def processos_civel():
     data_distribuicao_ate = f.get("data_distribuicao_ate", "").strip()
 
     if numero_processo:
-        query = query.filter(Processo.numero_processo.ilike(f"%{numero_processo}%"))
+        query = query.filter(contem(Processo.numero_processo, numero_processo))
     if parte:
-        query = query.filter(Processo.partes.any(Parte.nome.ilike(f"%{parte}%")))
+        query = query.filter(Processo.partes.any(contem(Parte.nome, parte)))
     if juizado:
-        query = query.filter(Processo.juizado.ilike(f"%{juizado}%"))
+        query = query.filter(contem(Processo.juizado, juizado))
     if comarca:
-        query = query.filter(Processo.comarca.ilike(f"%{comarca}%"))
+        query = query.filter(contem(Processo.comarca, comarca))
     if uf:
         query = query.filter(Processo.uf == uf)
     if tipo_acao:
@@ -2337,13 +2360,13 @@ def processos_trabalhista():
     data_distribuicao_ate = f.get("data_distribuicao_ate", "").strip()
 
     if numero_processo:
-        query = query.filter(Processo.numero_processo.ilike(f"%{numero_processo}%"))
+        query = query.filter(contem(Processo.numero_processo, numero_processo))
     if parte:
-        query = query.filter(Processo.partes.any(Parte.nome.ilike(f"%{parte}%")))
+        query = query.filter(Processo.partes.any(contem(Parte.nome, parte)))
     if juizado:
-        query = query.filter(Processo.juizado.ilike(f"%{juizado}%"))
+        query = query.filter(contem(Processo.juizado, juizado))
     if comarca:
-        query = query.filter(Processo.comarca.ilike(f"%{comarca}%"))
+        query = query.filter(contem(Processo.comarca, comarca))
     if uf:
         query = query.filter(Processo.uf == uf)
     if tipo_acao:
@@ -2425,22 +2448,22 @@ def processos_civel_recuperacao():
     vencimento_ate = texto("vencimento_ate")
 
     if numero_processo:
-        query = query.filter(Processo.numero_processo.ilike(f"%{numero_processo}%"))
+        query = query.filter(contem(Processo.numero_processo, numero_processo))
     if parte:
-        query = query.filter(Processo.partes.any(Parte.nome.ilike(f"%{parte}%")))
+        query = query.filter(Processo.partes.any(contem(Parte.nome, parte)))
     if company:
         query = query.filter(Processo.titulos_recuperacao.any(
-            TituloRecuperacao.company.ilike(f"%{company}%")))
+            contem(TituloRecuperacao.company, company)))
     if cliente:
         query = query.filter(Processo.titulos_recuperacao.any(
-            TituloRecuperacao.cliente.ilike(f"%{cliente}%")))
+            contem(TituloRecuperacao.cliente, cliente)))
     if nota_fiscal:
         query = query.filter(Processo.titulos_recuperacao.any(
-            TituloRecuperacao.nota_fiscal.ilike(f"%{nota_fiscal}%")))
+            contem(TituloRecuperacao.nota_fiscal, nota_fiscal)))
     if juizado:
-        query = query.filter(Processo.juizado.ilike(f"%{juizado}%"))
+        query = query.filter(contem(Processo.juizado, juizado))
     if comarca:
-        query = query.filter(Processo.comarca.ilike(f"%{comarca}%"))
+        query = query.filter(contem(Processo.comarca, comarca))
     if uf:
         query = query.filter(Processo.uf == uf)
     if tipo_acao:
@@ -2550,13 +2573,13 @@ def processos_licitatorio():
     numero_contrato = texto("numero_contrato")
 
     if edital:
-        query = query.filter(Licitacao.edital.ilike(f"%{edital}%"))
+        query = query.filter(contem(Licitacao.edital, edital))
     if orgao_licitante:
-        query = query.filter(Licitacao.orgao_licitante.ilike(f"%{orgao_licitante}%"))
+        query = query.filter(contem(Licitacao.orgao_licitante, orgao_licitante))
     if municipio:
-        query = query.filter(Licitacao.municipio.ilike(f"%{municipio}%"))
+        query = query.filter(contem(Licitacao.municipio, municipio))
     if processo_administrativo:
-        query = query.filter(Licitacao.processo_administrativo.ilike(f"%{processo_administrativo}%"))
+        query = query.filter(contem(Licitacao.processo_administrativo, processo_administrativo))
     if uf:
         query = query.filter(Licitacao.uf == uf)
     if tipo_processo:
@@ -2576,9 +2599,9 @@ def processos_licitatorio():
     if ano_licitacao.isdigit():
         query = query.filter(Licitacao.ano_licitacao == int(ano_licitacao))
     if cliente:
-        query = query.filter(Licitacao.cliente.ilike(f"%{cliente}%"))
+        query = query.filter(contem(Licitacao.cliente, cliente))
     if numero_contrato:
-        query = query.filter(Licitacao.numero_contrato.ilike(f"%{numero_contrato}%"))
+        query = query.filter(contem(Licitacao.numero_contrato, numero_contrato))
 
     data_de = data_ou_none("data_licitacao_de")
     if data_de:
@@ -2688,16 +2711,16 @@ def agenda():
     # tipo == "todos" -> sem filtro de origem
 
     if numero_processo:
-        query = query.filter(Processo.numero_processo.ilike(f"%{numero_processo}%"))
+        query = query.filter(contem(Processo.numero_processo, numero_processo))
     if parte:
-        query = query.filter(Processo.partes.any(Parte.nome.ilike(f"%{parte}%")))
+        query = query.filter(Processo.partes.any(contem(Parte.nome, parte)))
     if advogado:
         # Mesmo lado que aparece na coluna "Advogado" da agenda (lado "reu").
         query = query.filter(Processo.advogados.any(
-            db.and_(Advogado.lado == "reu", Advogado.nome.ilike(f"%{advogado}%"))
+            db.and_(Advogado.lado == "reu", contem(Advogado.nome, advogado))
         ))
     if comarca:
-        query = query.filter(Processo.comarca.ilike(f"%{comarca}%"))
+        query = query.filter(contem(Processo.comarca, comarca))
     if uf:
         query = query.filter(Processo.uf == uf)
 
@@ -2771,13 +2794,13 @@ def agenda():
         consulta_lic = Licitacao.query.filter(Licitacao.participacao == "sim")
         if numero_processo:
             consulta_lic = consulta_lic.filter(or_(
-                Licitacao.edital.ilike(f"%{numero_processo}%"),
-                Licitacao.processo_administrativo.ilike(f"%{numero_processo}%"),
+                contem(Licitacao.edital, numero_processo),
+                contem(Licitacao.processo_administrativo, numero_processo),
             ))
         if parte:
-            consulta_lic = consulta_lic.filter(Licitacao.orgao_licitante.ilike(f"%{parte}%"))
+            consulta_lic = consulta_lic.filter(contem(Licitacao.orgao_licitante, parte))
         if comarca:
-            consulta_lic = consulta_lic.filter(Licitacao.municipio.ilike(f"%{comarca}%"))
+            consulta_lic = consulta_lic.filter(contem(Licitacao.municipio, comarca))
         if uf:
             consulta_lic = consulta_lic.filter(Licitacao.uf == uf)
 
