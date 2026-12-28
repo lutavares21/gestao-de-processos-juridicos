@@ -717,7 +717,7 @@ def texto_para_data(valor):
     return datetime.strptime(valor, "%Y-%m-%d").date()
 
 
-def periodo_do_panorama():
+def periodo_do_panorama(nome_inicio="data_inicio", nome_fim="data_fim"):
     """Lê o filtro de período (opcional) da URL: ?data_inicio=AAAA-MM-DD&data_fim=AAAA-MM-DD.
     Data inválida é ignorada; se vierem invertidas, são trocadas de lugar."""
     def ler(nome):
@@ -725,7 +725,7 @@ def periodo_do_panorama():
             return texto_para_data(request.args.get(nome))
         except ValueError:
             return None
-    data_inicio, data_fim = ler("data_inicio"), ler("data_fim")
+    data_inicio, data_fim = ler(nome_inicio), ler(nome_fim)
     if data_inicio and data_fim and data_inicio > data_fim:
         data_inicio, data_fim = data_fim, data_inicio
     return data_inicio, data_fim
@@ -3689,23 +3689,28 @@ LIMITE_TOP_PEDIDOS = 12
 MESES_ABREVIADOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 
 
-def filtrar_periodo_licitacao(query, data_inicio, data_fim):
-    """Filtro de período do Panorama Licitatório: pela data da licitação.
-    Com o filtro ativo, licitações sem data ficam de fora."""
+def filtrar_periodo_licitacao(query, data_inicio, data_fim, adj_inicio=None, adj_fim=None):
+    """Filtros do Panorama Licitatório: pela data da licitação e pela data da
+    adjudicação. Quando os dois são usados, a licitação precisa atender aos
+    dois. Com um filtro ativo, licitações sem aquela data ficam de fora."""
     if data_inicio:
         query = query.filter(Licitacao.data_licitacao >= data_inicio)
     if data_fim:
         query = query.filter(Licitacao.data_licitacao <= data_fim)
+    if adj_inicio:
+        query = query.filter(Licitacao.data_adjudicacao >= adj_inicio)
+    if adj_fim:
+        query = query.filter(Licitacao.data_adjudicacao <= adj_fim)
     return query
 
 
-def montar_panorama_licitatorio(data_inicio=None, data_fim=None):
+def montar_panorama_licitatorio(data_inicio=None, data_fim=None, adj_inicio=None, adj_fim=None):
     """Monta o dicionário de dados do Panorama Jurídico - Licitatório.
     Tudo que sai daqui vai para o template via tojson, então só números,
     textos, listas e dicionários simples (nada de Decimal ou date)."""
     hoje = date.today()
     licitacoes = (
-        filtrar_periodo_licitacao(Licitacao.query, data_inicio, data_fim)
+        filtrar_periodo_licitacao(Licitacao.query, data_inicio, data_fim, adj_inicio, adj_fim)
         .options(
             selectinload(Licitacao.itens),
             selectinload(Licitacao.resumos),
@@ -3963,8 +3968,12 @@ def panorama_juridico():
     # Licitatório tem análise própria (licitações, itens, contratos) - ver
     # montar_panorama_licitatorio().
     if tipo_selecionado == "licitatorio":
+        adj_inicio, adj_fim = periodo_do_panorama("adj_inicio", "adj_fim")
         return render_template(
-            "panorama_licitatorio.html", dados=montar_panorama_licitatorio(data_inicio, data_fim),
+            "panorama_licitatorio.html",
+            dados=montar_panorama_licitatorio(data_inicio, data_fim, adj_inicio, adj_fim),
+            adj_inicio=adj_inicio.isoformat() if adj_inicio else "",
+            adj_fim=adj_fim.isoformat() if adj_fim else "",
             tipo_selecionado=tipo_selecionado, mostrar_menu=False, **periodo,
         )
 
