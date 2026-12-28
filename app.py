@@ -173,6 +173,12 @@ with app.app_context():
         if nome_coluna not in colunas_licitacoes:
             db.session.execute(sa_text(f"ALTER TABLE licitacoes ADD COLUMN {nome_coluna} {tipo_coluna}"))
 
+    # Participação (Ampla / Exclusivo ME/EPP) na Planilha Resumo.
+    colunas_resumos = {c["name"] for c in sa_inspect(db.engine).get_columns("licitacao_resumos")}
+    if "tipo_participacao" not in colunas_resumos:
+        db.session.execute(sa_text("ALTER TABLE licitacao_resumos ADD COLUMN tipo_participacao VARCHAR(25)"))
+        db.session.commit()
+
     # Coluna "produto" da Planilha Processo Licitatório (tabela licitacao_itens).
     colunas_itens = {c["name"] for c in sa_inspect(db.engine).get_columns("licitacao_itens")}
     if "produto" not in colunas_itens:
@@ -1744,8 +1750,8 @@ def montar_resumos_a_partir_dos_itens(itens):
     """Gera as linhas da Planilha Resumo Resultado a partir das linhas da
     Planilha Processo Licitatório.
 
-    Os itens são agrupados por (produto digitado, empresa vencedora). Em
-    cada grupo:
+    Os itens são agrupados por (produto digitado, empresa vencedora,
+    participação). Em cada grupo:
       quantidade   = soma das quantidades
       valor total  = soma de (quantidade x valor unitário vencedor)
       ticket médio = valor total / quantidade
@@ -1766,7 +1772,7 @@ def montar_resumos_a_partir_dos_itens(itens):
             continue
         texto = " ".join((item.produto or "").split())
         norm = _normalizar_produto(texto)
-        chave = (norm, item.empresa_vencedora or "")
+        chave = (norm, item.empresa_vencedora or "", item.tipo_participacao or "")
         grupo = grupos.setdefault(
             chave, {"produto": texto, "quantidade": 0, "total": Decimal("0")})
         grupo["quantidade"] += item.quantidade
@@ -1775,8 +1781,13 @@ def montar_resumos_a_partir_dos_itens(itens):
     resumos = []
     # Atomed sempre primeiro; os concorrentes vêm depois (sort estável: dentro de
     # cada bloco, vale a ordem em que apareceram na planilha).
-    ordenados = sorted(grupos.items(), key=lambda kv: kv[0][1] != EMPRESA_PROPRIA_LICITACAO)
-    for ordem, ((norm, empresa), g) in enumerate(ordenados, start=1):
+    # As linhas de uma mesma empresa ficam juntas: Ampla antes de ME/EPP.
+    posicao_empresa = {}
+    for _, empresa, _ in grupos:
+        posicao_empresa.setdefault(empresa, len(posicao_empresa))
+    ordenados = sorted(grupos.items(), key=lambda kv: (
+        kv[0][1] != EMPRESA_PROPRIA_LICITACAO, posicao_empresa[kv[0][1]], kv[0][2]))
+    for ordem, ((norm, empresa, participacao), g) in enumerate(ordenados, start=1):
         ticket = (g["total"] / g["quantidade"]).quantize(Decimal("0.01"))
         produto = conhecidos.get(norm) or g["produto"][:100]
         resumos.append(LicitacaoResumo(
@@ -1786,6 +1797,7 @@ def montar_resumos_a_partir_dos_itens(itens):
             valor_total=g["total"],
             ticket_medio=ticket,
             empresa_vencedora=empresa or None,
+            tipo_participacao=participacao or None,
         ))
     return resumos
 

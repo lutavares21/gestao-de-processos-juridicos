@@ -648,4 +648,5 @@ class LicitacaoResumo(db.Model):
     produto = db.Column(db.String(100))  # chave de PRODUTOS_RESUMO (app.py) ou o texto digitado na planilha do processo
     ticket_medio = db.Column(db.Numeric(14, 2))
     valor_total = db.Column(db.Numeric(14, 2))  # quantidade x ticket médio
+    tipo_participacao = db.Column(db.String(25))  # chave de PARTICIPACAO_ITEM (app.py)
     empresa_vencedora = db.Column(db.String(60))

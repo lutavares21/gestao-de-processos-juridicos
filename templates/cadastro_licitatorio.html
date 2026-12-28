@@ -628,17 +628,17 @@
   .tabela-resumo-resultado th, .tabela-resumo-resultado td { padding-left: 14px; padding-right: 14px; }
         .tabela-resumo-resultado th,
         .tabela-resumo-resultado td { text-align: center; }
-        .tabela-resumo-resultado th:nth-child(3),
-        .tabela-resumo-resultado td:nth-child(3),
         .tabela-resumo-resultado th:nth-child(4),
-        .tabela-resumo-resultado td:nth-child(4) { text-align: right; padding-right: 28px; }
-        .tabela-resumo-resultado th:nth-child(1) { width: 14%; }
-        .tabela-resumo-resultado th:nth-child(2) { width: 13%; }
-        .tabela-resumo-resultado th:nth-child(3) { width: 16%; }
-        .tabela-resumo-resultado th:nth-child(4) { width: 15%; }
-        .tabela-resumo-resultado th:nth-child(5) { width: 22%; }
-  .tabela-resumo-resultado th:nth-child(6) { width: 20%; }
-        /* Valores em dinheiro: verde claro quando a Atomed vence, laranja quando perde */
+  .tabela-resumo-resultado td:nth-child(4),
+  .tabela-resumo-resultado th:nth-child(5),
+  .tabela-resumo-resultado td:nth-child(5) { text-align: right; padding-right: 28px; }
+  .tabela-resumo-resultado th:nth-child(1) { width: 11%; }
+  .tabela-resumo-resultado th:nth-child(2) { width: 12%; }
+  .tabela-resumo-resultado th:nth-child(3) { width: 16%; }
+  .tabela-resumo-resultado th:nth-child(4) { width: 15%; }
+  .tabela-resumo-resultado th:nth-child(5) { width: 14%; }
+  .tabela-resumo-resultado th:nth-child(6) { width: 19%; }
+  .tabela-resumo-resultado th:nth-child(7) { width: 13%; }
   .tabela-resumo-resultado td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
   .tabela-resumo-resultado td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
       </style>
@@ -649,6 +649,7 @@
             <tr>
               <th class="col-p">Quantidade</th>
               <th class="col-g">Produto</th>
+              <th class="col-g">Participação</th>
               <th class="col-m">Valor total</th>
               <th class="col-m">Ticket médio</th>
               <th class="col-gg">Empresa vencedora</th>
@@ -660,6 +661,7 @@
             <tr class="linha-soma">
               <td id="resumo-soma-quantidade">0</td>
               <td>TOTAL</td>
+              <td></td>
               <td id="resumo-soma-valor-total" style="text-align:right;">0,00</td>
               <td colspan="2"></td>
               <td id="resumo-soma-percentual">—</td>
@@ -1058,12 +1060,15 @@
         const produtoTexto = linha.querySelector('[name="item_produto"]').value.trim().replace(/\s+/g, ' ');
         const selEmp = linha.querySelector('[name="item_empresa_vencedora"]');
         if (selEmp.value === 'fracassado') return; // sem vencedor: fora do resumo
-        const chave = normalizarProduto(produtoTexto) + '|' + selEmp.value;
+        const selPart = linha.querySelector('[name="item_tipo_participacao"]');
+        const chave = normalizarProduto(produtoTexto) + '|' + selEmp.value + '|' + selPart.value;
         if (!grupos.has(chave)) {
           grupos.set(chave, {
             produto: produtoTexto || '—',
             empresa: selEmp.value ? selEmp.options[selEmp.selectedIndex].text : '—',
             empresaCodigo: selEmp.value,
+            participacao: selPart.value ? selPart.options[selPart.selectedIndex].text : '—',
+            participacaoCodigo: selPart.value,
             qtd: 0, total: 0,
           });
         }
@@ -1077,8 +1082,12 @@
       let somaQtd = 0, somaTotal = 0;
       let quantitativo = 0;
       grupos.forEach(function (g) { quantitativo += g.qtd; });
+      // Atomed primeiro; linhas da mesma empresa juntas, Ampla antes de ME/EPP.
+      const empresas = Array.from(grupos.values()).map(function (g) { return g.empresaCodigo; });
       const ordenados = Array.from(grupos.values()).sort(function (a, b) {
-        return (a.empresaCodigo === 'atomed' ? 0 : 1) - (b.empresaCodigo === 'atomed' ? 0 : 1);
+        return (a.empresaCodigo !== 'atomed') - (b.empresaCodigo !== 'atomed')
+          || empresas.indexOf(a.empresaCodigo) - empresas.indexOf(b.empresaCodigo)
+          || a.participacaoCodigo.localeCompare(b.participacaoCodigo);
       });
       ordenados.forEach(function (g) {
         const total = Math.round(g.total * 100) / 100;
@@ -1091,6 +1100,7 @@
         [
           [g.qtd.toLocaleString('pt-BR'), ''],
           [g.produto, ''],
+          [g.participacao, ''],
           [formatBR(total), classeValor],
           [formatBR(ticket), classeValor],
           [g.empresa, ''],
@@ -1106,7 +1116,7 @@
       if (grupos.size === 0) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 6;
+        td.colSpan = 7;
         td.style.color = '#6b7280';
         td.textContent = 'Preencha a Planilha Processo Licitatório para gerar o resumo.';
         tr.appendChild(td);

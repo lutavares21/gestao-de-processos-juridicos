@@ -327,17 +327,17 @@
   .tabela-resumo-resultado th, .tabela-resumo-resultado td { padding-left: 14px; padding-right: 14px; }
   .tabela-resumo-resultado th,
   .tabela-resumo-resultado td { text-align: center; }
-  .tabela-resumo-resultado th:nth-child(3),
-  .tabela-resumo-resultado td:nth-child(3),
   .tabela-resumo-resultado th:nth-child(4),
-  .tabela-resumo-resultado td:nth-child(4) { text-align: right; padding-right: 28px; }
-  .tabela-resumo-resultado th:nth-child(1) { width: 14%; }
-  .tabela-resumo-resultado th:nth-child(2) { width: 13%; }
+  .tabela-resumo-resultado td:nth-child(4),
+  .tabela-resumo-resultado th:nth-child(5),
+  .tabela-resumo-resultado td:nth-child(5) { text-align: right; padding-right: 28px; }
+  .tabela-resumo-resultado th:nth-child(1) { width: 11%; }
+  .tabela-resumo-resultado th:nth-child(2) { width: 12%; }
   .tabela-resumo-resultado th:nth-child(3) { width: 16%; }
   .tabela-resumo-resultado th:nth-child(4) { width: 15%; }
-  .tabela-resumo-resultado th:nth-child(5) { width: 22%; }
-  .tabela-resumo-resultado th:nth-child(6) { width: 20%; }
-  /* Valores em dinheiro: verde claro quando a Atomed vence, laranja quando perde */
+  .tabela-resumo-resultado th:nth-child(5) { width: 14%; }
+  .tabela-resumo-resultado th:nth-child(6) { width: 19%; }
+  .tabela-resumo-resultado th:nth-child(7) { width: 13%; }
   .tabela-resumo-resultado td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
   .tabela-resumo-resultado td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
 </style>
@@ -348,6 +348,7 @@
                 <tr>
                   <th class="col-num">Quantidade</th>
                   <th>Produto</th>
+                  <th>Participação</th>
                   <th class="col-num">Valor total</th>
                   <th class="col-num">Ticket médio</th>
                   <th>Empresa vencedora</th>
@@ -361,6 +362,7 @@
                 <tr>
                   <td>{{ r.quantidade if r.quantidade is not none else '—' }}</td>
                   <td>{{ produtos_resumo.get(r.produto, r.produto or '—') }}</td>
+                  <td>{{ participacao_item.get(r.tipo_participacao, '—') }}</td>
                   <td class="col-num {{ classe_valor }}">{{ valor_br(r.valor_total) }}</td>
                   <td class="col-num {{ classe_valor }}">{{ valor_br(r.ticket_medio) }}</td>
                   <td>{{ empresas_vencedoras.get(r.empresa_vencedora, '—') }}</td>
