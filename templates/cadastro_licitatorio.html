@@ -1060,7 +1060,7 @@
         const produtoTexto = linha.querySelector('[name="item_produto"]').value.trim().replace(/\s+/g, ' ');
         const selEmp = linha.querySelector('[name="item_empresa_vencedora"]');
         if (selEmp.value === 'fracassado') return; // sem vencedor: fora do resumo
-        const selPart = linha.querySelector('[name="item_tipo_participacao"]');
+        const selPart = linha.querySelector('[name="item_participacao"]');
         const chave = normalizarProduto(produtoTexto) + '|' + selEmp.value + '|' + selPart.value;
         if (!grupos.has(chave)) {
           grupos.set(chave, {
