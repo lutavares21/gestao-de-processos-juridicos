@@ -3961,15 +3961,15 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None, adj_inicio=None
         if lic.data_licitacao:
             chave = (lic.data_licitacao.year, lic.data_licitacao.month)
             itens_por_mes.setdefault(chave, []).extend(lic.itens)
-    dados["resumo_mensal"] = []
-    for (ano, mes), itens in sorted(itens_por_mes.items(), reverse=True):
+    def bloco_resumo(titulo, itens):
+        """Uma tabela da Planilha Resumo (de um mês ou do acumulado)."""
         # mesmas regras da Planilha Resumo de cada processo
         resumos = montar_resumos_a_partir_dos_itens(itens)
         if not resumos:
-            continue
+            return None
         total_qtd = sum(r.quantidade for r in resumos)
-        dados["resumo_mensal"].append({
-            "mes": f"{MESES_ABREVIADOS[mes - 1]}/{ano}",
+        return {
+            "mes": titulo,
             "quantidade": total_qtd,
             "valor": float(sum(r.valor_total for r in resumos)),
             "linhas": [{
@@ -3983,7 +3983,30 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None, adj_inicio=None
                     "valor-ganho" if r.empresa_vencedora == EMPRESA_PROPRIA_LICITACAO else "valor-perda"),
                 "percentual": round(r.quantidade * 100 / total_qtd, 1),
             } for r in resumos],
-        })
+        }
+
+    def nome_mes(chave):
+        ano, mes = chave
+        return f"{MESES_ABREVIADOS[mes - 1]}/{ano}"
+
+    dados["resumo_mensal"] = []
+    meses_com_resumo = []
+    todos_os_itens = []
+    for chave, itens in sorted(itens_por_mes.items(), reverse=True):
+        bloco_do_mes = bloco_resumo(nome_mes(chave), itens)
+        if bloco_do_mes:
+            dados["resumo_mensal"].append(bloco_do_mes)
+            meses_com_resumo.append(chave)
+            todos_os_itens.extend(itens)
+
+    # ---- Planilha Resumo acumulada (soma de todos os meses acima) -------------
+    # Recalculada a partir dos itens, para o ticket médio e os percentuais
+    # saírem certos (não se pode somar nem tirar média dos valores de cada mês).
+    dados["resumo_acumulado"] = None
+    if meses_com_resumo:
+        primeiro, ultimo = nome_mes(meses_com_resumo[-1]), nome_mes(meses_com_resumo[0])
+        periodo_texto = primeiro if primeiro == ultimo else f"{primeiro} a {ultimo}"
+        dados["resumo_acumulado"] = bloco_resumo(f"Acumulado: {periodo_texto}", todos_os_itens)
 
     return dados
 

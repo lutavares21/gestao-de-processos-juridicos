@@ -341,21 +341,8 @@
           </div>
         </div>
 
-        <!-- PLANILHA RESUMO POR MÊS -->
-        <style>
-          .resumo-mes { margin-top: 14px; }
-          .resumo-mes summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
-          .resumo-mes .rolagem { overflow-x: auto; }
-          .resumo-mes table { width: 100%; min-width: 860px; }
-          .resumo-mes th, .resumo-mes td { text-align: center; padding: 7px 10px; }
-          .resumo-mes .numero { text-align: right; white-space: nowrap; }
-          .resumo-mes td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
-          .resumo-mes td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
-          .resumo-mes tfoot td { font-weight: 700; }
-        </style>
-        <div class="dash-painel" style="margin-top:18px;">
-          <div class="dash-secao-titulo">Planilha Resumo</div>
-          {% for m in dados.resumo_mensal %}
+        <!-- PLANILHA RESUMO: MÊS A MÊS E ACUMULADO -->
+        {% macro tabela_resumo(m) %}
           <details class="resumo-mes" open>
             <summary>{{ m.mes }}</summary>
             <div class="rolagem">
@@ -389,9 +376,40 @@
               </table>
             </div>
           </details>
+        {% endmacro %}
+        <style>
+          .resumo-mes { margin-top: 14px; }
+          .resumo-mes summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+          .resumo-mes .rolagem { overflow-x: auto; }
+          .resumo-mes table { width: 100%; min-width: 860px; }
+          .resumo-mes th, .resumo-mes td { text-align: center; padding: 7px 10px; }
+          .resumo-mes .numero { text-align: right; white-space: nowrap; }
+          .resumo-mes td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
+          .resumo-mes td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
+          .resumo-mes tfoot td { font-weight: 700; }
+          .resumo-abas { display: inline-flex; border: 1px solid #16233d; border-radius: 6px; overflow: hidden; }
+          .resumo-abas button { border: 0; margin: 0; padding: 7px 18px; background: #fff; color: #16233d; font: inherit; cursor: pointer; }
+          .resumo-abas button[aria-pressed="true"] { background: #16233d; color: #fff; }
+          .resumo-abas button:focus-visible { outline: 2px solid #b7924b; outline-offset: -4px; }
+        </style>
+        <div class="dash-painel" style="margin-top:18px;">
+          <div class="dash-secao-titulo">Planilha Resumo</div>
+          {% if dados.resumo_mensal %}
+          <div class="resumo-abas" role="group" aria-label="Forma de visualizar a Planilha Resumo">
+            <button type="button" data-visao="resumo-por-mes" aria-pressed="true">Mês a mês</button>
+            <button type="button" data-visao="resumo-acumulado" aria-pressed="false">Acumulado</button>
+          </div>
+          <div id="resumo-por-mes" class="resumo-visao">
+            {% for m in dados.resumo_mensal %}
+            {{ tabela_resumo(m) }}
+            {% endfor %}
+          </div>
+          <div id="resumo-acumulado" class="resumo-visao" hidden>
+            {{ tabela_resumo(dados.resumo_acumulado) }}
+          </div>
           {% else %}
           <div class="dash-vazio">Nenhum resultado informado para os filtros atuais.</div>
-          {% endfor %}
+          {% endif %}
         </div>
 
         {% endif %}
@@ -399,6 +417,18 @@
 
 {% block scripts_extra %}
 {% if dados.total > 0 %}
+<script>
+    // Botões "Mês a mês" / "Acumulado" da Planilha Resumo
+    document.querySelectorAll('.resumo-abas button').forEach(function (botao) {
+      botao.addEventListener('click', function () {
+        document.querySelectorAll('.resumo-abas button').forEach(function (outro) {
+          const ativo = outro === botao;
+          outro.setAttribute('aria-pressed', ativo);
+          document.getElementById(outro.dataset.visao).hidden = !ativo;
+        });
+      });
+    });
+</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
     const dadosDashboard = {{ dados|tojson }};
