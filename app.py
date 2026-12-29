@@ -309,7 +309,7 @@ OBJETOS_LICITACAO = {
     "equipamento_medico": "Equipamento Médico",
     "implante": "Implante",
     "aparelho_auditivo_e_implante": "Aparelho Auditivo e Implante",
-    "aparelho_auditivo_e_equipamento": "Aparelho Auditivo e Equipamento",
+    "aparelho_auditivo_e_equipamento": "Aparelho Auditivo e Equipamento Médico",
 }
 
 # Plataformas onde a licitação acontece. "outros" abre um campo para digitar
