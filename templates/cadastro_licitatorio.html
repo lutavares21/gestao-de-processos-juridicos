@@ -1153,4 +1153,106 @@
     mascararCNPJ();
   })();
 </script>
+<script>
+  // Catálogo de produtos: ao escolher o MODELO, preenche MARCA e CÓDIGO DO PRODUTO.
+  // Para incluir um produto: "MODELO": ["MARCA", "CÓDIGO"],
+  (function () {
+    const PRODUTOS = {
+      "228983 OTICON RUBY 2 BTE C090": ["OTICON", "228983"],
+      "228748 OTICON RUBY 2 BTE PP C090": ["OTICON", "228748"],
+      "238008 OTICON RUBY 2 MINIRITE C090": ["OTICON", "238008"],
+      "250393 OTICON JET 2 BTE C090": ["OTICON", "250393"],
+      "250450 OTICON JET 2 BTE PP C090": ["OTICON", "250450"],
+      "228978 OTICON RUBY 1 BTE C090": ["OTICON", "228978"],
+      "228743 OTICON RUBY 1 BTE PP C090": ["OTICON", "228743"],
+      "238002 OTICON RUBY 1 MINIRITE C090": ["OTICON", "238002"],
+      "250387 OTICON JET 1 BTE C090": ["OTICON", "250387"],
+      "250444 OTICON JET 1 BTE PP C090": ["OTICON", "250444"],
+      "OTICON XCEED 3 BTE SP": ["OTICON", "248471"],
+      "OTICON XCEED 3 BTE UP": ["OTICON", "247973"],
+      "258486 OTICON REAL 3 MINIBTE T C090": ["OTICON", "258486"],
+      "257021 OTICON REAL 3 MINIRITE T C090": ["OTICON", "257021"],
+      "OTICON XCEED 2 BTE SP": ["OTICON", "248464"],
+      "OTICON XCEED 2 BTE UP": ["OTICON", "247966"],
+      "CROS": ["OTICON", "239282"],
+      "229060 OTICON OPN PLAY 2 BTE PP C090": ["OTICON", "229060"],
+      "OTICON XCEED PLAY 2 BTE SP": ["OTICON", "248592"],
+      "OTICON XCEED PLAY 2 BTE UP": ["OTICON", "248165"],
+      "EDUMIC": ["OTICON", "191009"],
+      "246565 OWN 5, KIT 312 2.4G NFM R C001": ["OTICON", "246565"],
+      "248868 OWN 5, KIT 10 NFM 75 C001": ["OTICON", "248868"],
+      "248858 OWN 4, KIT 10 NFM 75 C001": ["OTICON", "248858"],
+      "246537 OWN 4, KIT 312 NFM R C001": ["OTICON", "246537"],
+      "248848 OWN 3, KIT 10 NFM 75 C001": ["OTICON", "248848"],
+      "246517 OWN 3, KIT 312 NFM R C001": ["OTICON", "246517"],
+      "SONIC CV20 B 105": ["SONIC", "228406"],
+      "240749 SONIC RADIANT 20 MNR T BE/TP": ["SONIC", "240749"],
+      "234772 SONIC RADIANT 20 MNB T BE/TP": ["SONIC", "234772"],
+      "248918 RADIANT 20, KIT 10 NFM 75 BE": ["SONIC", "248918"],
+      "246665 RADIANT 20, KIT 312 2.4G NFM R BE": ["SONIC", "246665"],
+      "250579 SONIC ENCHANT SE 10 B 105 BE/TP": ["SONIC", "250579"],
+      "250903 SONIC ENCHANT SE 10 MNR T BE/TP": ["SONIC", "250903"],
+      "SONIC CV40 B 105": ["SONIC", "228400"],
+      "240742 SONIC RADIANT 40 MNR T BE/TP": ["SONIC", "240742"],
+      "234766 SONIC RADIANT 40 MNB T BE/TP": ["SONIC", "234766"],
+      "248908 RADIANT 40, KIT 10 NFM 75 BE": ["SONIC", "248908"],
+      "246645 RADIANT 40, KIT 312 2.4G NFM R BE": ["SONIC", "246645"],
+      "250573 SONIC ENCHANT SE 20 B 105 BE/TP": ["SONIC", "250573"],
+      "250897 SONIC ENCHANT SE 20 MNR T BE/TP": ["SONIC", "250897"],
+      "SONIC CV60 B 105": ["SONIC", "228393"],
+      "248898 RADIANT 60, KIT 10 NFM 75 BE": ["SONIC", "248898"],
+      "246625 RADIANT 60, KIT 312 2.4G NFM R BE": ["SONIC", "246625"],
+      "257413 SONIC RADIANT SE 60 MNR T BE": ["SONIC", "257413"],
+      "258760 SONIC RADIANT SE 60 MNB T BE": ["SONIC", "258760"],
+      "SONIC TK40 BTE SP": ["SONIC", "248369"],
+      "SONIC TK40 BTE UP": ["SONIC", "247787"]
+    };
+
+    const lista = document.createElement('datalist');
+    lista.id = 'lista-modelos';
+    Object.keys(PRODUTOS).forEach(function (modelo) {
+      const opcao = document.createElement('option');
+      opcao.value = modelo;
+      lista.appendChild(opcao);
+    });
+    document.body.appendChild(lista);
+
+    // A ligação com a lista é feita no primeiro foco (vale também para linhas novas).
+    document.addEventListener('focusin', function (e) {
+      if (e.target.name !== 'item_modelo') return;
+      e.target.setAttribute('list', 'lista-modelos');
+      e.target.setAttribute('autocomplete', 'off');
+    });
+
+    function preencher(campo, valor) {
+      campo.value = valor;
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    document.addEventListener('input', function (e) {
+      if (e.target.name !== 'item_modelo') return;
+      const linha = e.target.closest('tr');
+      const marca = linha.querySelector('[name="item_marca"]');
+      const codigo = linha.querySelector('[name="item_codigo"]');
+      const produto = PRODUTOS[e.target.value.trim()];
+      if (produto) {
+        preencher(marca, produto[0]);
+        preencher(codigo, produto[1]);
+        linha.dataset.auto = '1';
+      } else if (linha.dataset.auto) {
+        // trocou o modelo: não deixa marca e código do produto anterior
+        preencher(marca, '');
+        preencher(codigo, '');
+        delete linha.dataset.auto;
+      }
+    });
+
+    // Linhas já salvas com um modelo do catálogo
+    document.querySelectorAll('[name="item_modelo"]').forEach(function (campo) {
+      campo.setAttribute('list', 'lista-modelos');
+      campo.setAttribute('autocomplete', 'off');
+      if (PRODUTOS[campo.value.trim()]) campo.closest('tr').dataset.auto = '1';
+    });
+  })();
+</script>
 {% endblock %}
