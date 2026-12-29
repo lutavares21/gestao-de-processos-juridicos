@@ -7,6 +7,10 @@ quantidade e valor unitário vencedor.
 
 Não mexe em:
   - processos sem Data adjudicação ou sem itens que gerem resumo;
+  - processos em que a Atomed não aparece com nenhum item vencido (o cálculo
+    daria R$ 0,00): esses só são LISTADOS para revisão, porque o valor atual
+    pode ter sido digitado à mão ou os itens podem estar sem a empresa vencedora;
+    para zerá-los mesmo assim, use --incluir-zeros;
   - o valor alterado manualmente (nem a justificativa dele);
   - nenhum outro campo.
 
@@ -14,6 +18,7 @@ Como usar (no console do PythonAnywhere, dentro da pasta do projeto):
 
     python3 recalcular_valor_contrato.py             # só MOSTRA o que mudaria
     python3 recalcular_valor_contrato.py --aplicar   # grava as correções
+    python3 recalcular_valor_contrato.py --aplicar --incluir-zeros   # grava também os R$ 0,00
 
 Rode primeiro sem --aplicar, confira a lista e, se estiver certa, rode com
 --aplicar. Faça uma cópia do banco de dados antes (veja a mensagem no final).
@@ -31,10 +36,25 @@ def brl(valor):
     return "R$ " + texto.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def diagnostico(lic):
+    """Resumo dos itens de um processo, para entender por que deu R$ 0,00."""
+    itens = list(lic.itens)
+    com_valor = [i for i in itens if i.quantidade and i.valor_vencedor is not None
+                 and i.empresa_vencedora != "fracassado"]
+    sem_empresa = [i for i in com_valor if not i.empresa_vencedora]
+    concorrentes = sorted({i.empresa_vencedora for i in com_valor
+                           if i.empresa_vencedora and i.empresa_vencedora != EMPRESA_PROPRIA_LICITACAO})
+    return (f"itens: {len(itens)} | com valor vencedor: {len(com_valor)} | "
+            f"sem empresa vencedora: {len(sem_empresa)} | vencidos por: "
+            f"{', '.join(concorrentes) if concorrentes else '(nenhum concorrente)'}")
+
+
 def main():
     aplicar = "--aplicar" in sys.argv[1:]
+    incluir_zeros = "--incluir-zeros" in sys.argv[1:]
     total_analisados = 0
-    mudancas = []
+    corrigir = []   # valor correto > 0
+    revisar = []    # Atomed sem nenhum item vencido (valor correto = R$ 0,00)
 
     with app.app_context():
         for lic in Licitacao.query.order_by(Licitacao.id).all():
@@ -50,26 +70,39 @@ def main():
             ).quantize(Decimal("0.01"))
             atual = None if lic.valor_total_contrato is None else Decimal(str(lic.valor_total_contrato)).quantize(Decimal("0.01"))
             if atual != novo:
-                mudancas.append((lic, atual, novo))
+                (revisar if novo == 0 else corrigir).append((lic, atual, novo))
 
         print(f"Processos analisados (com adjudicação e resumo): {total_analisados}")
-        print(f"Processos com valor diferente do correto: {len(mudancas)}\n")
-        for lic, atual, novo in mudancas:
-            print(f"  #{lic.id}  Edital {lic.edital}  |  {lic.orgao_licitante[:45]}")
-            print(f"       atual: {brl(atual)}   ->   correto: {brl(novo)}")
+        print(f"A corrigir (a Atomed tem itens vencidos): {len(corrigir)}")
+        print(f"Para revisar (cálculo daria R$ 0,00): {len(revisar)}\n")
 
-        if not mudancas:
-            print("Nada a corrigir.")
+        if corrigir:
+            print("=== A CORRIGIR ===")
+            for lic, atual, novo in corrigir:
+                print(f"  #{lic.id}  Edital {lic.edital}  |  {lic.orgao_licitante[:45]}")
+                print(f"       atual: {brl(atual)}   ->   correto: {brl(novo)}")
+        if revisar:
+            print("\n=== PARA REVISAR (não serão alterados, salvo com --incluir-zeros) ===")
+            for lic, atual, novo in revisar:
+                print(f"  #{lic.id}  Edital {lic.edital}  |  {lic.orgao_licitante[:45]}")
+                print(f"       atual: {brl(atual)}   ->   calculado: {brl(novo)}")
+                print(f"       {diagnostico(lic)}")
+
+        gravar = corrigir + (revisar if incluir_zeros else [])
+        if not gravar:
+            print("\nNada a gravar.")
             return
 
         if not aplicar:
-            print("\nNada foi gravado. Se a lista estiver correta, rode de novo com --aplicar.")
+            print(f"\nNada foi gravado. Com --aplicar seriam gravados {len(gravar)} processo(s).")
             return
 
-        for lic, _atual, novo in mudancas:
+        for lic, _atual, novo in gravar:
             lic.valor_total_contrato = novo
         db.session.commit()
-        print(f"\nPronto: {len(mudancas)} processo(s) corrigido(s).")
+        print(f"\nPronto: {len(gravar)} processo(s) corrigido(s).")
+        if revisar and not incluir_zeros:
+            print(f"{len(revisar)} processo(s) para revisão ficaram como estavam.")
 
 
 if __name__ == "__main__":
