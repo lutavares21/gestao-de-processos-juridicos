@@ -2078,11 +2078,14 @@ def validar_formulario_licitatorio(form):
     linhas_resumos = []
 
     # Valor total do contrato: calculado pela Planilha Resumo (soma do valor
-    # total de todas as linhas, a mesma da linha TOTAL do resumo). Só vale
-    # depois da adjudicação e quando há resumo; do contrário, mantém o valor
-    # que já estava no formulário.
+    # total só das linhas da Atomed; o que os concorrentes venceram não é
+    # contrato nosso). Só vale depois da adjudicação e quando há resumo; do
+    # contrário, mantém o valor que já estava no formulário.
     if data_adjudicacao and resumos:
-        valor_total_contrato = sum((r.valor_total for r in resumos), Decimal("0.00"))
+        valor_total_contrato = sum(
+            (r.valor_total for r in resumos if r.empresa_vencedora == EMPRESA_PROPRIA_LICITACAO),
+            Decimal("0.00"),
+        )
 
     dados = dict(
         tipo_processo=campo("tipo_processo"),

@@ -1079,7 +1079,7 @@
 
       const corpo = document.getElementById('corpo-resumos');
       corpo.innerHTML = '';
-      let somaQtd = 0, somaTotal = 0;
+      let somaQtd = 0, somaTotal = 0, totalAtomed = 0;
       let quantitativo = 0;
       grupos.forEach(function (g) { quantitativo += g.qtd; });
       // Atomed primeiro; linhas da mesma empresa juntas, Ampla antes de ME/EPP.
@@ -1094,6 +1094,7 @@
         const ticket = Math.round((total / g.qtd) * 100) / 100;
         somaQtd += g.qtd;
         somaTotal += total;
+        if (g.empresaCodigo === 'atomed') totalAtomed += total;
         const tr = document.createElement('tr');
         // Verde quando a Atomed vence o item; laranja quando outra empresa vence.
         const classeValor = !g.empresaCodigo ? '' : (g.empresaCodigo === 'atomed' ? 'valor-ganho' : 'valor-perda');
@@ -1122,9 +1123,9 @@
         tr.appendChild(td);
         corpo.appendChild(tr);
       }
-      // Valor total do contrato = linha TOTAL da Planilha Resumo (após a adjudicação).
+      // Valor total do contrato = total da Atomed na Planilha Resumo (após a adjudicação).
       if (document.getElementById('data_adjudicacao').value && grupos.size > 0) {
-        document.getElementById('valor_total_contrato').value = formatBR(Math.round(somaTotal * 100) / 100);
+        document.getElementById('valor_total_contrato').value = formatBR(Math.round(totalAtomed * 100) / 100);
       }
       document.getElementById('resumo-soma-percentual').textContent = somaQtd > 0 ? '100%' : '—';
       document.getElementById('resumo-soma-quantidade').textContent = somaQtd.toLocaleString('pt-BR');
