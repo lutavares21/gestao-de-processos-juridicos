@@ -24,7 +24,7 @@
       <tbody>
         {% for r in registros %}
         <tr>
-          <td style="white-space:nowrap;">{{ r.data_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td style="white-space:nowrap;">{{ r.data_hora|hora_br }}</td>
           <td>{{ r.operador_nome }}</td>
           <td>
             {% if r.acao == 'processo_criado' %}

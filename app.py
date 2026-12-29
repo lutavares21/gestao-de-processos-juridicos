@@ -10,7 +10,8 @@ import re
 import sqlite3
 import time
 import unicodedata
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, abort, jsonify, send_file, session
@@ -49,6 +50,13 @@ def contem(coluna, termo):
     """Filtro "coluna contém o termo", ignorando maiúsculas e acentos."""
     return func.sem_acento(coluna).contains(normalizar_busca(termo), autoescape=True)
 
+
+# O servidor do PythonAnywhere usa UTC. Isto faz o "hoje" do sistema
+# (date.today) seguir o horário de Brasília.
+os.environ["TZ"] = "America/Sao_Paulo"
+if hasattr(time, "tzset"):  # não existe no Windows
+    time.tzset()
+FUSO_BRASIL = ZoneInfo("America/Sao_Paulo")
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///processos.db"
@@ -480,6 +488,15 @@ def formatar_moeda(valor):
     texto = f"{float(valor):,.2f}"
     texto = texto.replace(",", "_").replace(".", ",").replace("_", ".")
     return f"R$ {texto}"
+
+
+@app.template_filter("hora_br")
+def formatar_data_hora_brasil(valor):
+    """Converte o horário gravado pelo banco (UTC) para o de Brasília."""
+    if not valor:
+        return "—"
+    local = valor.replace(tzinfo=timezone.utc).astimezone(FUSO_BRASIL)
+    return local.strftime("%d/%m/%Y %H:%M")
 
 
 @app.template_filter("data_br")
