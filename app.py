@@ -3689,7 +3689,7 @@ LIMITE_TOP_PEDIDOS = 12
 MESES_ABREVIADOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 
 
-def filtrar_periodo_licitacao(query, data_inicio, data_fim, adj_inicio=None, adj_fim=None):
+def filtrar_periodo_licitacao(query, data_inicio, data_fim, adj_inicio=None, adj_fim=None, objeto=None):
     """Filtros do Panorama Licitatório: pela data da licitação e pela data da
     adjudicação. Quando os dois são usados, a licitação precisa atender aos
     dois. Com um filtro ativo, licitações sem aquela data ficam de fora."""
@@ -3701,16 +3701,19 @@ def filtrar_periodo_licitacao(query, data_inicio, data_fim, adj_inicio=None, adj
         query = query.filter(Licitacao.data_adjudicacao >= adj_inicio)
     if adj_fim:
         query = query.filter(Licitacao.data_adjudicacao <= adj_fim)
+    if objeto:
+        query = query.filter(Licitacao.objeto == objeto)
     return query
 
 
-def montar_panorama_licitatorio(data_inicio=None, data_fim=None, adj_inicio=None, adj_fim=None):
+def montar_panorama_licitatorio(data_inicio=None, data_fim=None, adj_inicio=None, adj_fim=None,
+                                objeto=None):
     """Monta o dicionário de dados do Panorama Jurídico - Licitatório.
     Tudo que sai daqui vai para o template via tojson, então só números,
     textos, listas e dicionários simples (nada de Decimal ou date)."""
     hoje = date.today()
     licitacoes = (
-        filtrar_periodo_licitacao(Licitacao.query, data_inicio, data_fim, adj_inicio, adj_fim)
+        filtrar_periodo_licitacao(Licitacao.query, data_inicio, data_fim, adj_inicio, adj_fim, objeto)
         .options(
             selectinload(Licitacao.itens),
             selectinload(Licitacao.resumos),
@@ -3969,9 +3972,13 @@ def panorama_juridico():
     # montar_panorama_licitatorio().
     if tipo_selecionado == "licitatorio":
         adj_inicio, adj_fim = periodo_do_panorama("adj_inicio", "adj_fim")
+        objeto = request.args.get("objeto", "")
+        if objeto not in OBJETOS_LICITACAO:
+            objeto = ""
         return render_template(
             "panorama_licitatorio.html",
-            dados=montar_panorama_licitatorio(data_inicio, data_fim, adj_inicio, adj_fim),
+            dados=montar_panorama_licitatorio(data_inicio, data_fim, adj_inicio, adj_fim, objeto),
+            objetos_licitacao=OBJETOS_LICITACAO, objeto_selecionado=objeto,
             adj_inicio=adj_inicio.isoformat() if adj_inicio else "",
             adj_fim=adj_fim.isoformat() if adj_fim else "",
             tipo_selecionado=tipo_selecionado, mostrar_menu=False, **periodo,

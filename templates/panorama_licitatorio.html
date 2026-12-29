@@ -54,6 +54,15 @@
               <option value="tributario" disabled title="Em breve.">Processo Tributário</option>
             </select>
           <div class="dash-filtro-periodo">
+            <label for="objeto">Objeto da licitação:</label>
+            <select id="objeto" name="objeto">
+              <option value="">Todos</option>
+              {% for valor, texto in objetos_licitacao.items() %}
+              <option value="{{ valor }}" {% if objeto_selecionado == valor %}selected{% endif %}>{{ texto }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="dash-filtro-periodo">
             <label for="data_inicio">Período (data da licitação):</label>
             <input type="date" id="data_inicio" name="data_inicio" value="{{ data_inicio }}">
             <span>até</span>
@@ -65,7 +74,7 @@
             <span>até</span>
             <input type="date" id="adj_fim" name="adj_fim" value="{{ adj_fim }}">
             <button type="submit" class="btn-filtrar">Filtrar</button>
-            {% if data_inicio or data_fim or adj_inicio or adj_fim %}<a class="link-limpar" href="{{ url_for('panorama_juridico', tipo=tipo_selecionado) }}">Limpar</a>{% endif %}
+            {% if data_inicio or data_fim or adj_inicio or adj_fim or objeto_selecionado %}<a class="link-limpar" href="{{ url_for('panorama_juridico', tipo=tipo_selecionado) }}">Limpar</a>{% endif %}
           </div>
           </form>
         </div>
@@ -74,7 +83,7 @@
 
         {% if dados.total == 0 %}
         <div class="dash-painel">
-          <div class="dash-vazio">Nenhum processo licitatório encontrado{% if data_inicio or data_fim or adj_inicio or adj_fim %} no período selecionado{% endif %}.</div>
+          <div class="dash-vazio">Nenhum processo licitatório encontrado{% if data_inicio or data_fim or adj_inicio or adj_fim or objeto_selecionado %} com os filtros selecionados{% endif %}.</div>
         </div>
         {% else %}
 
@@ -312,7 +321,7 @@
               </tbody>
             </table>
             {% else %}
-            <div class="dash-vazio">Nenhuma licitação futura com participação confirmada{% if data_inicio or data_fim or adj_inicio or adj_fim %} neste período{% endif %}.</div>
+            <div class="dash-vazio">Nenhuma licitação futura com participação confirmada{% if data_inicio or data_fim or adj_inicio or adj_fim or objeto_selecionado %} com estes filtros{% endif %}.</div>
             {% endif %}
           </div>
         </div>
