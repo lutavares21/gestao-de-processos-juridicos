@@ -3955,6 +3955,36 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None, adj_inicio=None
         })
     dados["evolucao_mensal"] = evolucao
 
+    # ---- Planilha Resumo por mês (pela data da licitação) ----------------------
+    itens_por_mes = {}
+    for lic in licitacoes:
+        if lic.data_licitacao:
+            chave = (lic.data_licitacao.year, lic.data_licitacao.month)
+            itens_por_mes.setdefault(chave, []).extend(lic.itens)
+    dados["resumo_mensal"] = []
+    for (ano, mes), itens in sorted(itens_por_mes.items(), reverse=True):
+        # mesmas regras da Planilha Resumo de cada processo
+        resumos = montar_resumos_a_partir_dos_itens(itens)
+        if not resumos:
+            continue
+        total_qtd = sum(r.quantidade for r in resumos)
+        dados["resumo_mensal"].append({
+            "mes": f"{MESES_ABREVIADOS[mes - 1]}/{ano}",
+            "quantidade": total_qtd,
+            "valor": float(sum(r.valor_total for r in resumos)),
+            "linhas": [{
+                "quantidade": r.quantidade,
+                "produto": PRODUTOS_RESUMO.get(r.produto, r.produto or "—"),
+                "participacao": PARTICIPACAO_ITEM.get(r.tipo_participacao, "—"),
+                "valor_total": float(r.valor_total),
+                "ticket_medio": float(r.ticket_medio),
+                "empresa": EMPRESAS_VENCEDORAS.get(r.empresa_vencedora, "—"),
+                "classe": "" if not r.empresa_vencedora else (
+                    "valor-ganho" if r.empresa_vencedora == EMPRESA_PROPRIA_LICITACAO else "valor-perda"),
+                "percentual": round(r.quantidade * 100 / total_qtd, 1),
+            } for r in resumos],
+        })
+
     return dados
 
 

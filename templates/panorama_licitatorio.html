@@ -341,6 +341,59 @@
           </div>
         </div>
 
+        <!-- PLANILHA RESUMO POR MÊS -->
+        <style>
+          .resumo-mes { margin-top: 14px; }
+          .resumo-mes summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+          .resumo-mes .rolagem { overflow-x: auto; }
+          .resumo-mes table { width: 100%; min-width: 860px; }
+          .resumo-mes th, .resumo-mes td { text-align: center; padding: 7px 10px; }
+          .resumo-mes .numero { text-align: right; white-space: nowrap; }
+          .resumo-mes td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
+          .resumo-mes td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
+          .resumo-mes tfoot td { font-weight: 700; }
+        </style>
+        <div class="dash-painel" style="margin-top:18px;">
+          <h2>Planilha Resumo Resultado por Mês</h2>
+          {% for m in dados.resumo_mensal %}
+          <details class="resumo-mes" open>
+            <summary>{{ m.mes }}</summary>
+            <div class="rolagem">
+              <table class="dash-tabela">
+                <thead>
+                  <tr>
+                    <th>Quantidade</th><th>Produto</th><th>Participação</th>
+                    <th class="numero">Valor total</th><th class="numero">Ticket médio</th>
+                    <th>Empresa vencedora</th><th>% do quantitativo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for r in m.linhas %}
+                  <tr>
+                    <td>{{ r.quantidade }}</td>
+                    <td>{{ r.produto }}</td>
+                    <td>{{ r.participacao }}</td>
+                    <td class="numero {{ r.classe }}">{{ r.valor_total|moeda }}</td>
+                    <td class="numero {{ r.classe }}">{{ r.ticket_medio|moeda }}</td>
+                    <td>{{ r.empresa }}</td>
+                    <td>{{ percentual(r.percentual) }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>{{ m.quantidade }}</td><td>TOTAL</td><td></td>
+                    <td class="numero">{{ m.valor|moeda }}</td><td></td><td></td><td>100,0%</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </details>
+          {% else %}
+          <div class="dash-vazio">Nenhum resultado informado para os filtros atuais.</div>
+          {% endfor %}
+        </div>
+
         {% endif %}
 {% endblock %}
 
