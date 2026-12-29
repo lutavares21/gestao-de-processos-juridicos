@@ -128,7 +128,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-label">Total de licitações</div>
             <div class="dash-kpi-valor">{{ dados.total }}</div>
-            <div class="dash-kpi-nota">{{ dados.participou }} disputadas · {{ dados.nao_participou }} não disputadas</div>
+            <div class="dash-kpi-nota">{{ dados.participou }} com participação · {{ dados.nao_participou }} sem participação</div>
           </div>
           <div class="dash-kpi">
             <div class="dash-kpi-label">Vencidas</div>
@@ -143,7 +143,7 @@
           <div class="dash-kpi">
             <div class="dash-kpi-label">Sem resultado</div>
             <div class="dash-kpi-valor">{{ dados.situacao.sem_resultado }}</div>
-            <div class="dash-kpi-nota">Disputadas, aguardando resultado</div>
+            <div class="dash-kpi-nota">Com participação, aguardando resultado</div>
           </div>
           <div class="dash-kpi">
             <div class="dash-kpi-label">Taxa de êxito</div>
@@ -354,7 +354,7 @@
           .resumo-mes tfoot td { font-weight: 700; }
         </style>
         <div class="dash-painel" style="margin-top:18px;">
-          <h2>Planilha Resumo Resultado por Mês</h2>
+          <div class="dash-secao-titulo">Planilha Resumo</div>
           {% for m in dados.resumo_mensal %}
           <details class="resumo-mes" open>
             <summary>{{ m.mes }}</summary>
