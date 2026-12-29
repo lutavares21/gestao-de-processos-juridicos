@@ -43,7 +43,22 @@
             </div>
           </div>
 
-          <form method="GET" action="{{ url_for('panorama_juridico') }}" class="dash-filtro-tipo">
+          <style>
+            /* Filtros em grade: rótulos numa coluna, campos alinhados na outra */
+            .dash-filtro-tipo.filtro-alinhado { display: grid; grid-template-columns: max-content 160px max-content 160px; gap: 10px 10px; align-items: center; justify-content: center; }
+            .filtro-alinhado .dash-filtro-periodo { display: contents; }
+            .filtro-alinhado label { grid-column: 1; justify-self: end; margin: 0; }
+            .filtro-alinhado select { grid-column: 2 / -1; }
+            .filtro-alinhado select, .filtro-alinhado input[type="date"] { width: 100%; height: 36px; margin: 0; box-sizing: border-box; }
+            .filtro-alinhado .btn-filtrar, .filtro-alinhado .link-limpar { grid-column: 2 / -1; margin: 0; }
+            .filtro-alinhado .btn-filtrar { width: 100%; height: 36px; }
+            .filtro-alinhado .link-limpar { text-align: center; }
+            @media (max-width: 640px) {
+              .dash-filtro-tipo.filtro-alinhado { grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); }
+              .filtro-alinhado label, .filtro-alinhado select, .filtro-alinhado .btn-filtrar, .filtro-alinhado .link-limpar { grid-column: 1 / -1; justify-self: stretch; }
+            }
+          </style>
+          <form method="GET" action="{{ url_for('panorama_juridico') }}" class="dash-filtro-tipo filtro-alinhado">
             <label for="tipo">Selecione o tipo de processo:</label>
             <select id="tipo" name="tipo" onchange="this.form.submit()">
               <option value="civel" {% if tipo_selecionado == 'civel' %}selected{% endif %}>Cível</option>
