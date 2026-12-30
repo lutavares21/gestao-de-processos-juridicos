@@ -341,7 +341,7 @@
   .tabela-resumo-resultado td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
   .tabela-resumo-resultado td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
 </style>
-          {% if resumos %}
+          {% if resumos or fracassados %}
           <div class="tabela-wrap">
             <table class="tabela-processos tabela-titulos-detalhe tabela-resumo-resultado">
               <thead>
@@ -356,7 +356,7 @@
                 </tr>
               </thead>
               <tbody>
-                {% set total_quantitativo = resumos|sum(attribute='quantidade') %}
+                {% set total_quantitativo = (resumos|sum(attribute='quantidade')) + (fracassados|sum(attribute='quantidade')) %}
                 {% for r in resumos %}
                 {% set classe_valor = '' if not r.empresa_vencedora else ('valor-ganho' if r.empresa_vencedora == 'atomed' else 'valor-perda') %}
                 <tr>
@@ -367,6 +367,17 @@
                   <td class="col-num {{ classe_valor }}">{{ valor_br(r.ticket_medio) }}</td>
                   <td>{{ empresas_vencedoras.get(r.empresa_vencedora, '—') }}</td>
                   <td>{{ ('%.1f'|format(r.quantidade * 100 / total_quantitativo))|replace('.', ',') ~ '%' if r.quantidade and total_quantitativo else '—' }}</td>
+                </tr>
+                {% endfor %}
+                {% for f in fracassados %}
+                <tr>
+                  <td>{{ f.quantidade }}</td>
+                  <td>{{ f.produto }}</td>
+                  <td>—</td>
+                  <td class="col-num">—</td>
+                  <td class="col-num">—</td>
+                  <td>Fracassado</td>
+                  <td>{{ ('%.1f'|format(f.quantidade * 100 / total_quantitativo))|replace('.', ',') }}%</td>
                 </tr>
                 {% endfor %}
               </tbody>

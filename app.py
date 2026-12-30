@@ -2667,16 +2667,34 @@ def processos_licitatorio():
     )
 
 
+def somar_fracassados_por_produto(itens):
+    """Quantidade fracassada por produto, para a Planilha Resumo da tela de
+    detalhes. Não exige valor vencedor."""
+    grupos = {}
+    for item in itens:
+        if item.empresa_vencedora != "fracassado" or not item.quantidade or item.quantidade <= 0:
+            continue
+        texto = " ".join((item.produto or "").split())
+        grupo = grupos.setdefault(
+            _normalizar_produto(texto), {"produto": texto or "—", "quantidade": 0})
+        grupo["quantidade"] += item.quantidade
+    return list(grupos.values())
+
+
 @app.route("/processos/licitatorio/<int:licitacao_id>")
 @permissao_required("cadastrar", "licitatorio")
 def licitacao_detalhe(licitacao_id):
     licitacao = Licitacao.query.get_or_404(licitacao_id)
+    fracassados = somar_fracassados_por_produto(licitacao.itens)
     return render_template(
         "licitacao_detalhe.html",
+        fracassados=fracassados,
         l=licitacao,
         # Resumo sempre calculado na hora a partir da planilha do processo
         # (assim também aparece em processos salvos antes desta regra).
-        resumos=montar_resumos_a_partir_dos_itens(licitacao.itens) or list(licitacao.resumos),
+        # Com item fracassado, não recorre ao resumo antigo gravado.
+        resumos=montar_resumos_a_partir_dos_itens(licitacao.itens)
+                or ([] if fracassados else list(licitacao.resumos)),
         tipos_licitacao=TIPOS_LICITACAO,
         objetos_licitacao=OBJETOS_LICITACAO,
         tipos_disputa=TIPOS_DISPUTA,

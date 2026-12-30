@@ -1053,13 +1053,22 @@
     }
     function atualizarResumo() {
       const grupos = new Map();
+      const fracassados = new Map(); // por produto
       document.querySelectorAll('#corpo-itens tr').forEach(function (linha) {
         const qtd = parseInt(linha.querySelector('[name="item_quantidade"]').value, 10);
         const unit = parseBR(linha.querySelector('[name="item_valor_vencedor"]').value);
-        if (isNaN(qtd) || qtd <= 0 || isNaN(unit)) return;
+        if (isNaN(qtd) || qtd <= 0) return;
         const produtoTexto = linha.querySelector('[name="item_produto"]').value.trim().replace(/\s+/g, ' ');
         const selEmp = linha.querySelector('[name="item_empresa_vencedora"]');
-        if (selEmp.value === 'fracassado') return; // sem vencedor: fora do resumo
+        // Fracassado não precisa de valor vencedor: conta só a quantidade.
+        if (selEmp.value === 'fracassado') {
+          const nome = produtoTexto || '—';
+          const k = normalizarProduto(nome);
+          if (!fracassados.has(k)) fracassados.set(k, { produto: nome, qtd: 0 });
+          fracassados.get(k).qtd += qtd;
+          return;
+        }
+        if (isNaN(unit)) return;
         const selPart = linha.querySelector('[name="item_participacao"]');
         const chave = normalizarProduto(produtoTexto) + '|' + selEmp.value + '|' + selPart.value;
         if (!grupos.has(chave)) {
@@ -1082,6 +1091,7 @@
       let somaQtd = 0, somaTotal = 0, totalAtomed = 0;
       let quantitativo = 0;
       grupos.forEach(function (g) { quantitativo += g.qtd; });
+      fracassados.forEach(function (f) { quantitativo += f.qtd; });
       // Atomed primeiro; linhas da mesma empresa juntas, Ampla antes de ME/EPP.
       const empresas = Array.from(grupos.values()).map(function (g) { return g.empresaCodigo; });
       const ordenados = Array.from(grupos.values()).sort(function (a, b) {
@@ -1114,7 +1124,21 @@
         });
         corpo.appendChild(tr);
       });
-      if (grupos.size === 0) {
+      // Linhas do fracassado, depois das empresas vencedoras.
+      fracassados.forEach(function (f) {
+        somaQtd += f.qtd;
+        const tr = document.createElement('tr');
+        [
+          f.qtd.toLocaleString('pt-BR'), f.produto, '—', '—', '—', 'Fracassado',
+          (f.qtd * 100 / quantitativo).toFixed(1).replace('.', ',') + '%',
+        ].forEach(function (texto) {
+          const td = document.createElement('td');
+          td.textContent = texto;
+          tr.appendChild(td);
+        });
+        corpo.appendChild(tr);
+      });
+      if (grupos.size === 0 && fracassados.size === 0) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
         td.colSpan = 7;
