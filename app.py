@@ -365,6 +365,8 @@ EMPRESAS_VENCEDORAS = {
     "advanced_bionics": "Advanced Bionics (Olímpia - SP)",
     "vivace": "Vivace (Maravilha - SC)",
     "cristina_pereira": "Cristina Pereira (Maracanaú - CE)",
+    "barros_e_barros": "Barros & Barros (Campina Grande - PB)",
+    "audix": "Audix (Curitiba - PR)",
     "fracassado": "Fracassado",  # item sem vencedor: a disputa fracassou
 }
 
