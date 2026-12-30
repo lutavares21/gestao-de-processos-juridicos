@@ -641,9 +641,6 @@
   .tabela-resumo-resultado th:nth-child(7) { width: 13%; }
   .tabela-resumo-resultado td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
   .tabela-resumo-resultado td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
-  .tabela-resumo-resultado tfoot tr td:nth-child(n) { text-align: center; font-weight: 700; }
-  .tabela-resumo-resultado tfoot tr td.col-valor:nth-child(n) { text-align: right; padding-right: 28px; }
-  .tabela-resumo-resultado tfoot tr.linha-fracassado td:nth-child(n) { background: #fbe3e0; color: #93291c; }
       </style>
       <p class="dica-secao">Esta planilha é preenchida automaticamente a partir da Planilha Processo Licitatório (itens agrupados pelo mesmo produto e empresa vencedora, sem diferenciar maiúsculas e minúsculas). Quantidade = soma das quantidades; Valor total = soma de quantidade × valor unitário vencedor; Ticket médio = valor total ÷ quantidade. Não é preciso digitar nada aqui.</p>
       <div class="tabela-wrap" style="margin-bottom:12px;">
@@ -662,23 +659,10 @@
           <tbody id="corpo-resumos"></tbody>
           <tfoot>
             <tr class="linha-soma">
-              <td id="resumo-venc-quantidade">0</td>
-              <td colspan="2">TOTAL VENCEDORES</td>
-              <td class="col-valor" id="resumo-venc-valor-total">0,00</td>
-              <td colspan="2"></td>
-              <td id="resumo-venc-percentual">—</td>
-            </tr>
-            <tr class="linha-soma linha-fracassado">
-              <td id="resumo-frac-quantidade">0</td>
-              <td colspan="2">TOTAL FRACASSADO</td>
-              <td class="col-valor">—</td>
-              <td colspan="2"></td>
-              <td id="resumo-frac-percentual">—</td>
-            </tr>
-            <tr class="linha-soma">
               <td id="resumo-soma-quantidade">0</td>
-              <td colspan="2">TOTAL DA LICITAÇÃO</td>
-              <td class="col-valor" id="resumo-soma-valor-total">0,00</td>
+              <td>TOTAL</td>
+              <td></td>
+              <td id="resumo-soma-valor-total" style="text-align:right;">0,00</td>
               <td colspan="2"></td>
               <td id="resumo-soma-percentual">—</td>
             </tr>
@@ -1069,16 +1053,13 @@
     }
     function atualizarResumo() {
       const grupos = new Map();
-      let qtdFracassada = 0;
       document.querySelectorAll('#corpo-itens tr').forEach(function (linha) {
         const qtd = parseInt(linha.querySelector('[name="item_quantidade"]').value, 10);
         const unit = parseBR(linha.querySelector('[name="item_valor_vencedor"]').value);
-        if (isNaN(qtd) || qtd <= 0) return;
-        const selEmp = linha.querySelector('[name="item_empresa_vencedora"]');
-        // Fracassado não tem valor vencedor: conta só a quantidade.
-        if (selEmp.value === 'fracassado') { qtdFracassada += qtd; return; }
-        if (isNaN(unit)) return;
+        if (isNaN(qtd) || qtd <= 0 || isNaN(unit)) return;
         const produtoTexto = linha.querySelector('[name="item_produto"]').value.trim().replace(/\s+/g, ' ');
+        const selEmp = linha.querySelector('[name="item_empresa_vencedora"]');
+        if (selEmp.value === 'fracassado') return; // sem vencedor: fora do resumo
         const selPart = linha.querySelector('[name="item_participacao"]');
         const chave = normalizarProduto(produtoTexto) + '|' + selEmp.value + '|' + selPart.value;
         if (!grupos.has(chave)) {
@@ -1099,8 +1080,7 @@
       const corpo = document.getElementById('corpo-resumos');
       corpo.innerHTML = '';
       let somaQtd = 0, somaTotal = 0, totalAtomed = 0;
-      // Total da licitação = vencedores + fracassados (base das porcentagens).
-      let quantitativo = qtdFracassada;
+      let quantitativo = 0;
       grupos.forEach(function (g) { quantitativo += g.qtd; });
       // Atomed primeiro; linhas da mesma empresa juntas, Ampla antes de ME/EPP.
       const empresas = Array.from(grupos.values()).map(function (g) { return g.empresaCodigo; });
@@ -1139,8 +1119,7 @@
         const td = document.createElement('td');
         td.colSpan = 7;
         td.style.color = '#6b7280';
-        td.textContent = qtdFracassada > 0 ? 'Nenhum item com empresa vencedora.'
-          : 'Preencha a Planilha Processo Licitatório para gerar o resumo.';
+        td.textContent = 'Preencha a Planilha Processo Licitatório para gerar o resumo.';
         tr.appendChild(td);
         corpo.appendChild(tr);
       }
@@ -1148,18 +1127,9 @@
       if (document.getElementById('data_adjudicacao').value && grupos.size > 0) {
         document.getElementById('valor_total_contrato').value = formatBR(Math.round(totalAtomed * 100) / 100);
       }
-      // Rodapé: vencedores, fracassado e total da licitação.
-      function preencher(id, texto) { document.getElementById(id).textContent = texto; }
-      function porcento(qtd) {
-        return quantitativo > 0 ? (qtd * 100 / quantitativo).toFixed(1).replace('.', ',') + '%' : '—';
-      }
-      const valorTexto = formatBR(Math.round(somaTotal * 100) / 100);
-      [['resumo-venc', somaQtd], ['resumo-frac', qtdFracassada], ['resumo-soma', quantitativo]].forEach(function (p) {
-        preencher(p[0] + '-quantidade', p[1].toLocaleString('pt-BR'));
-        preencher(p[0] + '-percentual', porcento(p[1]));
-      });
-      preencher('resumo-venc-valor-total', valorTexto);
-      preencher('resumo-soma-valor-total', valorTexto);
+      document.getElementById('resumo-soma-percentual').textContent = somaQtd > 0 ? '100%' : '—';
+      document.getElementById('resumo-soma-quantidade').textContent = somaQtd.toLocaleString('pt-BR');
+      document.getElementById('resumo-soma-valor-total').textContent = formatBR(Math.round(somaTotal * 100) / 100);
     }
     corpoItens.addEventListener('input', atualizarResumo);
     corpoItens.addEventListener('change', atualizarResumo);

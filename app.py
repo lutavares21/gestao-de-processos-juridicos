@@ -1821,11 +1821,6 @@ def montar_resumos_a_partir_dos_itens(itens):
     return resumos
 
 
-def quantidade_fracassada(itens):
-    """Soma das quantidades dos itens marcados como Fracassado (sem vencedor)."""
-    return sum(i.quantidade or 0 for i in itens if i.empresa_vencedora == "fracassado")
-
-
 def validar_formulario_licitatorio(form):
     """Valida o formulário de licitação (usado pelo cadastro e pela edição).
 
@@ -2276,8 +2271,7 @@ def licitacao_editar(licitacao_id):
     licitacao.itens = itens
     # Se os itens não têm quantidade/valor para gerar o resumo (processo antigo,
     # com resumo digitado à mão), mantém o resumo que já estava gravado.
-    # Se tudo fracassou, o resumo antigo também precisa sair.
-    if resumos or not itens or quantidade_fracassada(itens):
+    if resumos or not itens:
         licitacao.resumos = resumos
 
     registrar_atividade(
@@ -2677,18 +2671,12 @@ def processos_licitatorio():
 @permissao_required("cadastrar", "licitatorio")
 def licitacao_detalhe(licitacao_id):
     licitacao = Licitacao.query.get_or_404(licitacao_id)
-    qtd_fracassada = quantidade_fracassada(licitacao.itens)
-    resumos = montar_resumos_a_partir_dos_itens(licitacao.itens)
-    # Processo antigo, com resumo digitado à mão: usa o que está gravado.
-    if not resumos and not qtd_fracassada:
-        resumos = list(licitacao.resumos)
     return render_template(
         "licitacao_detalhe.html",
         l=licitacao,
         # Resumo sempre calculado na hora a partir da planilha do processo
         # (assim também aparece em processos salvos antes desta regra).
-        resumos=resumos,
-        qtd_fracassada=qtd_fracassada,
+        resumos=montar_resumos_a_partir_dos_itens(licitacao.itens) or list(licitacao.resumos),
         tipos_licitacao=TIPOS_LICITACAO,
         objetos_licitacao=OBJETOS_LICITACAO,
         tipos_disputa=TIPOS_DISPUTA,
