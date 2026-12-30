@@ -2089,3 +2089,17 @@ select.selo-pedido-select.extinto_sem_res { background: #fff; color: var(--texto
 
 /* Caixa da Situação dos pedidos trabalhistas: mais larga para caber "Extinto sem resolução" */
 .campo-situacao { flex: 1 1 230px; }
+
+/* --- Planilhas do licitatório: rolagem lateral com a linha de título fixa --- */
+.tabela-wrap:has(> .tabela-planilha),
+.tabela-wrap:has(> .tabela-titulos-detalhe) {
+  max-height: 420px;   /* altura da planilha: aumente ou diminua aqui */
+  overflow: auto;
+}
+
+.tabela-wrap > .tabela-planilha thead th,
+.tabela-wrap > .tabela-titulos-detalhe thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
