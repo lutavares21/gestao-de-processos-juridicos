@@ -363,6 +363,8 @@ EMPRESAS_VENCEDORAS = {
     "med_el": "MED-EL (São Paulo - SP)",
     "politec": "Politec (Barueri - SP)",
     "advanced_bionics": "Advanced Bionics (Olímpia - SP)",
+    "vivace": "Vivace (Maravilha - SC)",
+    "cristina_pereira": "Cristina Pereira (Maracanaú - CE)",
     "fracassado": "Fracassado",  # item sem vencedor: a disputa fracassou
 }
 
