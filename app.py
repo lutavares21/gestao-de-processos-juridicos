@@ -3741,8 +3741,8 @@ def filtrar_periodo_licitacao(query, data_inicio, data_fim, adj_inicio=None, adj
         query = query.filter(Licitacao.data_adjudicacao >= adj_inicio)
     if adj_fim:
         query = query.filter(Licitacao.data_adjudicacao <= adj_fim)
-    if objeto:
-        query = query.filter(Licitacao.objeto == objeto)
+    if objeto:  # lista: um ou mais objetos marcados
+        query = query.filter(Licitacao.objeto.in_(objeto))
     return query
 
 
@@ -4080,9 +4080,7 @@ def panorama_juridico():
     # montar_panorama_licitatorio().
     if tipo_selecionado == "licitatorio":
         adj_inicio, adj_fim = periodo_do_panorama("adj_inicio", "adj_fim")
-        objeto = request.args.get("objeto", "")
-        if objeto not in OBJETOS_LICITACAO:
-            objeto = ""
+        objeto = [o for o in request.args.getlist("objeto") if o in OBJETOS_LICITACAO]
         return render_template(
             "panorama_licitatorio.html",
             dados=montar_panorama_licitatorio(data_inicio, data_fim, adj_inicio, adj_fim, objeto),

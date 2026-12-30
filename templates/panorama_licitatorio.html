@@ -49,13 +49,17 @@
             .filtro-alinhado .dash-filtro-periodo { display: contents; }
             .filtro-alinhado label { grid-column: 1; justify-self: end; margin: 0; }
             .filtro-alinhado select { grid-column: 2 / -1; }
+            .filtro-alinhado .rotulo-objeto { grid-column: 1; justify-self: end; align-self: start; }
+            .filtro-alinhado .opcoes-objeto { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+            .filtro-alinhado .opcoes-objeto label { display: flex; align-items: center; gap: 8px; justify-self: start; font-weight: 400; cursor: pointer; }
+            .filtro-alinhado .opcoes-objeto input { width: 16px; height: 16px; margin: 0; flex: none; }
             .filtro-alinhado select, .filtro-alinhado input[type="date"] { width: 100%; height: 36px; margin: 0; box-sizing: border-box; }
             .filtro-alinhado .btn-filtrar, .filtro-alinhado .link-limpar { grid-column: 2 / -1; margin: 0; }
             .filtro-alinhado .btn-filtrar { width: 100%; height: 36px; }
             .filtro-alinhado .link-limpar { text-align: center; }
             @media (max-width: 640px) {
               .dash-filtro-tipo.filtro-alinhado { grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); }
-              .filtro-alinhado label, .filtro-alinhado select, .filtro-alinhado .btn-filtrar, .filtro-alinhado .link-limpar { grid-column: 1 / -1; justify-self: stretch; }
+              .filtro-alinhado label, .filtro-alinhado select, .filtro-alinhado .btn-filtrar, .filtro-alinhado .link-limpar, .filtro-alinhado .rotulo-objeto, .filtro-alinhado .opcoes-objeto { grid-column: 1 / -1; justify-self: stretch; }
             }
           </style>
           <form method="GET" action="{{ url_for('panorama_juridico') }}" class="dash-filtro-tipo filtro-alinhado">
@@ -69,13 +73,29 @@
               <option value="tributario" disabled title="Em breve.">Processo Tributário</option>
             </select>
           <div class="dash-filtro-periodo">
-            <label for="objeto">Objeto da licitação:</label>
-            <select id="objeto" name="objeto">
-              <option value="">Todos</option>
+            <span class="rotulo-objeto" id="rotulo-objeto">Objeto da licitação:</span>
+            <div class="opcoes-objeto" role="group" aria-labelledby="rotulo-objeto">
+              <label><input type="checkbox" id="objeto-todos" {% if not objeto_selecionado %}checked{% endif %}> Todos</label>
               {% for valor, texto in objetos_licitacao.items() %}
-              <option value="{{ valor }}" {% if objeto_selecionado == valor %}selected{% endif %}>{{ texto }}</option>
+              <label><input type="checkbox" name="objeto" value="{{ valor }}" {% if valor in objeto_selecionado %}checked{% endif %}> {{ texto }}</label>
               {% endfor %}
-            </select>
+            </div>
+            <script>
+              (function () {
+                const todos = document.getElementById('objeto-todos');
+                const opcoes = Array.from(document.querySelectorAll('.opcoes-objeto input[name="objeto"]'));
+                // "Todos" e as opções específicas não ficam marcados juntos.
+                todos.addEventListener('change', function () {
+                  opcoes.forEach(function (o) { o.checked = false; });
+                  todos.checked = true;
+                });
+                opcoes.forEach(function (o) {
+                  o.addEventListener('change', function () {
+                    todos.checked = !opcoes.some(function (x) { return x.checked; });
+                  });
+                });
+              })();
+            </script>
           </div>
           <div class="dash-filtro-periodo">
             <label for="data_inicio">Período - Data da licitação:</label>
