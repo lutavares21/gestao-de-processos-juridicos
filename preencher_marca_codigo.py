@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from app import app, db
-from models import LicitacaoItem
+from models import Licitacao
 
 PASTA = Path(__file__).resolve().parent
 
@@ -64,7 +64,9 @@ def main():
             print("Backup criado:", copia)
 
         preenchidos, sem_correspondencia = 0, {}
-        for item in LicitacaoItem.query.all():
+        pares = [(lic, item) for lic in Licitacao.query.order_by(Licitacao.id).all()
+                 for item in lic.itens]
+        for lic, item in pares:
             marca = (item.marca or "").strip()
             codigo = (item.codigo_produto or "").strip()
             if not (item.modelo or "").strip() or (marca and codigo):
@@ -73,7 +75,9 @@ def main():
             # não mistura: se o que já existe for de outro produto, deixa como está
             if not produto or (codigo and codigo != produto[1]) or (
                     marca and normalizar(marca) != normalizar(produto[0])):
-                sem_correspondencia[item.modelo] = sem_correspondencia.get(item.modelo, 0) + 1
+                processo = f"Edital {lic.edital or '—'} | {lic.orgao_licitante or '—'}"
+                sem_correspondencia.setdefault(processo, []).append(
+                    f"item {item.item or item.ordem}: {item.modelo}")
                 continue
             print(f"{item.modelo} -> marca {produto[0]}, código {produto[1]}")
             preenchidos += 1
@@ -87,8 +91,10 @@ def main():
     print(f"\n{preenchidos} item(ns) {'preenchido(s)' if aplicar else 'a preencher'}.")
     if sem_correspondencia:
         print("\nConferir à mão (modelo não reconhecido ou dados diferentes):")
-        for modelo, quantos in sorted(sem_correspondencia.items()):
-            print(f"  {modelo}  ({quantos} item(ns))")
+        for processo, linhas in sem_correspondencia.items():
+            print(f"\n{processo}")
+            for linha in linhas:
+                print(f"    {linha}")
     if not aplicar:
         print("\nNada foi gravado. Para gravar: python preencher_marca_codigo.py --aplicar")
 
