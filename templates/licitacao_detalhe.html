@@ -340,8 +340,11 @@
   .tabela-resumo-resultado th:nth-child(7) { width: 13%; }
   .tabela-resumo-resultado td.valor-ganho { background: #e3f4e6; color: #1e6b34; font-weight: 600; }
   .tabela-resumo-resultado td.valor-perda { background: #fdebd8; color: #a85a10; font-weight: 600; }
+  .tabela-resumo-resultado tfoot tr td:nth-child(n) { text-align: center; font-weight: 700; }
+  .tabela-resumo-resultado tfoot tr td.col-valor:nth-child(n) { text-align: right; padding-right: 28px; }
+  .tabela-resumo-resultado tfoot tr.linha-fracassado td:nth-child(n) { background: #fbe3e0; color: #93291c; }
 </style>
-          {% if resumos %}
+          {% if resumos or qtd_fracassada %}
           <div class="tabela-wrap">
             <table class="tabela-processos tabela-titulos-detalhe tabela-resumo-resultado">
               <thead>
@@ -356,7 +359,10 @@
                 </tr>
               </thead>
               <tbody>
-                {% set total_quantitativo = resumos|sum(attribute='quantidade') %}
+                {# Total da licitação = vencedores + fracassados (base das porcentagens) #}
+                {% set qtd_vencedores = resumos|selectattr('quantidade')|sum(attribute='quantidade') %}
+                {% set valor_vencedores = resumos|selectattr('valor_total')|sum(attribute='valor_total') %}
+                {% set total_quantitativo = qtd_vencedores + qtd_fracassada %}
                 {% for r in resumos %}
                 {% set classe_valor = '' if not r.empresa_vencedora else ('valor-ganho' if r.empresa_vencedora == 'atomed' else 'valor-perda') %}
                 <tr>
@@ -370,6 +376,20 @@
                 </tr>
                 {% endfor %}
               </tbody>
+              <tfoot>
+                {% for classe, rotulo, qtd, valor in [
+                    ('', 'TOTAL VENCEDORES', qtd_vencedores, valor_br(valor_vencedores)),
+                    ('linha-fracassado', 'TOTAL FRACASSADO', qtd_fracassada, '—'),
+                    ('', 'TOTAL DA LICITAÇÃO', total_quantitativo, valor_br(valor_vencedores))] %}
+                <tr class="linha-soma {{ classe }}">
+                  <td>{{ qtd }}</td>
+                  <td colspan="2">{{ rotulo }}</td>
+                  <td class="col-valor">{{ valor }}</td>
+                  <td colspan="2"></td>
+                  <td>{{ ('%.1f'|format(qtd * 100 / total_quantitativo))|replace('.', ',') ~ '%' if total_quantitativo else '—' }}</td>
+                </tr>
+                {% endfor %}
+              </tfoot>
             </table>
           </div>
           {% else %}
