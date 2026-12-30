@@ -360,8 +360,8 @@
                     <td>{{ r.quantidade }}</td>
                     <td>{{ r.produto }}</td>
                     <td>{{ r.participacao }}</td>
-                    <td class="numero {{ r.classe }}">{{ r.valor_total|moeda }}</td>
-                    <td class="numero {{ r.classe }}">{{ r.ticket_medio|moeda }}</td>
+                    <td class="numero {{ r.classe }}">{{ r.valor_total|moeda if r.valor_total is not none else '—' }}</td>
+                    <td class="numero {{ r.classe }}">{{ r.ticket_medio|moeda if r.ticket_medio is not none else '—' }}</td>
                     <td>{{ r.empresa }}</td>
                     <td>{{ percentual(r.percentual) }}</td>
                   </tr>
@@ -408,7 +408,7 @@
             {{ tabela_resumo(dados.resumo_acumulado) }}
           </div>
           {% else %}
-          <div class="dash-vazio">Nenhum resultado informado para os filtros atuais.</div>
+          <div class="dash-vazio">Nenhum processo com data de adjudicação e resultado informado para os filtros atuais.</div>
           {% endif %}
         </div>
 

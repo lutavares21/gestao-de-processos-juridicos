@@ -3981,20 +3981,26 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None, adj_inicio=None
     # ---- Planilha Resumo por mês (pela data da licitação) ----------------------
     itens_por_mes = {}
     for lic in licitacoes:
-        if lic.data_licitacao:
+        # Só entram processos com data de adjudicação (como na tela do processo).
+        if lic.data_licitacao and lic.data_adjudicacao:
             chave = (lic.data_licitacao.year, lic.data_licitacao.month)
             itens_por_mes.setdefault(chave, []).extend(lic.itens)
     def bloco_resumo(titulo, itens):
         """Uma tabela da Planilha Resumo (de um mês ou do acumulado)."""
         # mesmas regras da Planilha Resumo de cada processo
         resumos = montar_resumos_a_partir_dos_itens(itens)
-        if not resumos:
+        fracassados = somar_fracassados_por_produto(itens)
+        if not resumos and not fracassados:
             return None
-        total_qtd = sum(r.quantidade for r in resumos)
+        total_qtd = sum(r.quantidade for r in resumos) + sum(f["quantidade"] for f in fracassados)
+        nomes = {_normalizar_produto(t): nome
+                 for chave, nome in PRODUTOS_RESUMO.items() for t in (chave, nome)}
         return {
             "mes": titulo,
             "quantidade": total_qtd,
-            "valor": float(sum(r.valor_total for r in resumos)),
+            # O total em valor soma só as linhas vencidas pela Atomed.
+            "valor": float(sum(r.valor_total for r in resumos
+                               if r.empresa_vencedora == EMPRESA_PROPRIA_LICITACAO)),
             "linhas": [{
                 "quantidade": r.quantidade,
                 "produto": PRODUTOS_RESUMO.get(r.produto, r.produto or "—"),
@@ -4005,7 +4011,16 @@ def montar_panorama_licitatorio(data_inicio=None, data_fim=None, adj_inicio=None
                 "classe": "" if not r.empresa_vencedora else (
                     "valor-ganho" if r.empresa_vencedora == EMPRESA_PROPRIA_LICITACAO else "valor-perda"),
                 "percentual": round(r.quantidade * 100 / total_qtd, 1),
-            } for r in resumos],
+            } for r in resumos] + [{
+                "quantidade": f["quantidade"],
+                "produto": nomes.get(_normalizar_produto(f["produto"]), f["produto"]),
+                "participacao": "—",
+                "valor_total": None,
+                "ticket_medio": None,
+                "empresa": "Fracassado",
+                "classe": "",
+                "percentual": round(f["quantidade"] * 100 / total_qtd, 1),
+            } for f in fracassados],
         }
 
     def nome_mes(chave):
