@@ -45,6 +45,9 @@ def localizar(modelo, por_nome, por_codigo):
     nome = normalizar(modelo)
     if nome in por_nome:
         return por_nome[nome]
+    # mais de um modelo no mesmo campo: fica para conferir à mão
+    if " / " in nome or " + " in nome:
+        return None
     # modelo digitado só com o código, ou começando por ele
     inicio = re.match(r"(\d{6})\b", nome)
     return por_codigo.get(inicio.group(1)) if inicio else None
