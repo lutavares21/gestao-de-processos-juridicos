@@ -367,6 +367,8 @@ EMPRESAS_VENCEDORAS = {
     "cristina_pereira": "Cristina Pereira (Maracanaú - CE)",
     "barros_e_barros": "Barros & Barros (Campina Grande - PB)",
     "audix": "Audix (Curitiba - PR)",
+    "centro_auditivo_rio_preto": "Centro Auditivo Rio Preto (São José do Rio Preto - SP)",
+    "com_audio": "Com Áudio Aparelhos Auditivos (Porto Alegre - RS)",
     "fracassado": "Fracassado",  # item sem vencedor: a disputa fracassou
 }
 
