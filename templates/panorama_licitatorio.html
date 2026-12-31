@@ -50,8 +50,8 @@
             .filtro-alinhado label { grid-column: 1; justify-self: end; margin: 0; }
             .filtro-alinhado select { grid-column: 2 / -1; }
             .filtro-alinhado .rotulo-objeto { grid-column: 1; justify-self: end; align-self: start; }
-            .filtro-alinhado .opcoes-objeto { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 6px; text-align: left; }
-            .filtro-alinhado .opcoes-objeto label { display: flex; align-items: center; gap: 8px; justify-self: start; font-weight: 400; cursor: pointer; }
+            .filtro-alinhado .opcoes-objeto { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 6px; text-align: left; max-height: 118px; overflow-y: auto; padding: 8px 10px; background: #fff; border: 1px solid var(--borda); border-radius: 6px; box-sizing: border-box; }
+            .filtro-alinhado .opcoes-objeto label { flex: none; display: flex; align-items: center; gap: 8px; justify-self: start; font-weight: 400; cursor: pointer; }
             .filtro-alinhado .opcoes-objeto input { width: 16px; height: 16px; margin: 0; flex: none; }
             .filtro-alinhado select, .filtro-alinhado input[type="date"] { width: 100%; height: 36px; margin: 0; box-sizing: border-box; }
             .filtro-alinhado .btn-filtrar, .filtro-alinhado .link-limpar { grid-column: 2 / -1; margin: 0; }
